@@ -193,6 +193,132 @@ def test_exact_reviewed_linux_source_version_pairs_preserve_signed_identity(auth
             LinuxV3Competition._validate_identity({**identity, **changed})
 
 
+def test_linux_readiness_names_the_unavailable_council_and_requires_review(authority, monkeypatch):
+    client, _context, _sealed = authority
+    material = {
+        "source_digest": LINUX_SECURITY_IMPLEMENTATION_DIGEST,
+        "package_version": "3.0.0rc14",
+        "formula_digest": "d" * 64,
+        "ml_bundle_digest": "e" * 64,
+        "installation_identity": client.trust,
+    }
+    identity = {
+        **material,
+        "source_identity": digest(material),
+        "protocol": LINUX_PROTOCOL,
+        "contract_digest": LINUX_CONTRACT_DIGEST,
+        "purpose": "competition_lifecycle",
+        "mode": "local",
+        "windows_production_qualified": False,
+        "numeric_available": True,
+        "assessors": {"formula": "available", "ml": "available", "llm_council": "unavailable"},
+    }
+    client.source_identity = identity["source_identity"]
+    monkeypatch.setattr(client, "_run", lambda operation, envelope=None: identity)
+
+    readiness = client.selector_readiness()
+
+    assert readiness["status"] == "local_ready"
+    assert readiness["runtime_profile"] == LINUX_PROTOCOL
+    assert "LLM council unavailable" in readiness["message"]
+    assert "Judge review" in readiness["message"]
+    assert "separate issue confirmation" in readiness["message"]
+
+
+def test_linux_field_proposal_carries_explicit_council_degraded_review(authority, monkeypatch, tmp_path):
+    import pandas as pd
+
+    client, context, sealed = authority
+    material = {
+        "source_digest": LINUX_SECURITY_IMPLEMENTATION_DIGEST,
+        "package_version": "3.0.0rc14",
+        "formula_digest": "d" * 64,
+        "ml_bundle_digest": "e" * 64,
+        "installation_identity": client.trust,
+    }
+    client.source_identity = digest(material)
+    context = replace(context, source_identity=client.source_identity)
+    client.identity = {"package_version": material["package_version"]}
+    client.workbook = tmp_path / "profile.xlsx"
+    proposal = {
+        "protocol": LINUX_PROTOCOL,
+        "selection": client._context(context),
+        "round_id": "round:review",
+        "competitor_ids": ["official-1"],
+        "local_competitor_ids": ["local-1"],
+        "issued_mark": False,
+        "field_id": "field:review",
+        "upstream_field_revision": 1,
+        "stand_ids": ["stand:1"],
+        "numeric": {
+            "forecasts": [
+                {
+                    "local_competitor_id": "local-1",
+                    "predicted_time_ms": 42_000,
+                    "std_dev_seconds": 4.5,
+                }
+            ],
+            "marks": [3],
+            "epoch_digest": "a" * 64,
+        },
+        "receipt_id": "receipt:review",
+    }
+    proposal["receipt_digest"] = digest(proposal)
+    monkeypatch.setattr(
+        client,
+        "_run",
+        lambda operation, envelope: sealed(operation, envelope, proposal),
+    )
+
+    rows = client(
+        execution_context=context,
+        competitors_df=pd.DataFrame([{"competitor_id": "local-1", "competitor_name": "Racer One"}]),
+        ordered_competitor_ids=["official-1"],
+        round_id="round:review",
+        round_ordinal=1,
+        epoch_group_id="group:review",
+        target_context={"profile": "linux-review-test"},
+        field_id="field:review",
+        upstream_field_revision=1,
+        stand_ids=["stand:1"],
+    )
+
+    assert len(rows) == 1
+    assert rows[0]["confidence"] == "JUDGE REVIEW REQUIRED"
+    assert rows[0]["warnings"] == ["LLM council unavailable; explicit review required"]
+    assert rows[0]["mark_origin"] == "linux_competition_proposal"
+    assert rows[0]["receipt_id"] == "receipt:review"
+
+
+def test_linux_profile_is_ineligible_when_formula_or_trained_ml_is_unavailable(authority, monkeypatch):
+    client, _context, _sealed = authority
+    material = {
+        "source_digest": LINUX_SECURITY_IMPLEMENTATION_DIGEST,
+        "package_version": "3.0.0rc14",
+        "formula_digest": "d" * 64,
+        "ml_bundle_digest": "e" * 64,
+        "installation_identity": client.trust,
+    }
+    identity = {
+        **material,
+        "source_identity": digest(material),
+        "protocol": LINUX_PROTOCOL,
+        "contract_digest": LINUX_CONTRACT_DIGEST,
+        "purpose": "competition_lifecycle",
+        "mode": "local",
+        "windows_production_qualified": False,
+        "numeric_available": False,
+        "assessors": {"formula": "available", "ml": "unavailable", "llm_council": "unavailable"},
+    }
+    client.source_identity = identity["source_identity"]
+    monkeypatch.setattr(client, "_run", lambda operation, envelope=None: identity)
+
+    readiness = client.selector_readiness()
+
+    assert readiness["status"] == "ineligible"
+    assert "Verified Formula and ML are required" in readiness["message"]
+
+
 def test_duplicate_names_keep_id_bound_outcomes_and_corrected_projections():
     import pandas as pd
 
