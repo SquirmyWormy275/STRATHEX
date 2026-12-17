@@ -47,6 +47,27 @@ Ruff, format and documentation-link checks passed. The wheel and sdist built;
 both installed outside the checkout, started and restarted the actual app with
 unchanged synthetic history. No operator data or installed profile was changed.
 
+The installed 7.4.7 consumer also completed `scripts/smoke_linux_competition.py`
+against the unchanged rc14 producer and a synthetic trained bundle. It displayed
+the new council disclosure and exact fields, and exercised separate review/issue,
+signed outcomes, restart, later-round learning, closure and official correction.
+The first attempt correctly stopped when test dependencies were installed into
+its selected producer environment during execution. After setup was complete,
+a fresh synthetic installation completed with the runtime guard unchanged.
+The successful command was:
+
+```bash
+/private/installed-consumer/bin/python -I scripts/smoke_linux_competition.py \
+  --v3-python /private/rc14-producer/bin/python \
+  --ml-bundle /private/synthetic-model/ml-bundle \
+  --output /private/fresh-synthetic-competition
+```
+
+The synthetic bundle is produced with the rc14 command
+`python -I -m strathmark.v3.factory.synthetic_fixture --output /private/synthetic-model`.
+Complete both environment installations before this check; do not install packages
+or replace the selected runtime while a competition is active.
+
 ```bash
 python3.13 -m venv /private/strathex-review-env
 /private/strathex-review-env/bin/python -m pip install -e '.[dev,api-test]'
