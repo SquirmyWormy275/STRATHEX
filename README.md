@@ -16,6 +16,11 @@ those marks and run the competition.
 
 ## Security maintenance
 
+STRATHEX 7.4.7 makes the Linux council-unavailable review explicit and rejects
+contradictory approval lanes before a decision. See the
+[review evidence and reproduction commands](docs/V3_DEGRADED_REVIEW_EVIDENCE.md).
+It keeps the reviewed STRATHMARK rc14 runtime and existing security boundaries.
+
 STRATHEX 7.4.6 blocks rehearsal results and schedules from official use, binds
 recorded results to reviewed competitor IDs, and checks bounded workbook inputs
 before safe atomic writes. Portable installation requires an independent manifest
@@ -81,7 +86,8 @@ stops the selected workflow instead of switching engines.
 | **V3 — NUMERIC PREVIEW ONLY** | Older preview installation. Proposed times and marks; no official issue or settlement. |
 | **V3 — REHEARSAL** | Development service. Windows production qualification is incomplete. |
 
-The new Linux competition pair is **STRATHEX 7.4.6 + STRATHMARK 3.0.0rc14**.
+The new Linux competition pair is **STRATHEX 7.4.7 + STRATHMARK 3.0.0rc14**.
+Existing 7.4.6/rc14 profiles retain their original installed files and saved data.
 Follow the [Linux V3 setup guide](docs/V3_LINUX_COMPETITION.md) for its separate
 Python environment, trained model, signing key and independent backup directory.
 The Linux LLM council is unavailable, so fields require explicit degraded or

@@ -80,6 +80,139 @@ def _field_rows():
     ]
 
 
+def _linux_review_row(classification="green"):
+    red = classification == "red"
+    return {
+        "field_id": "field:heat-one",
+        "receipt_id": "receipt:heat-one",
+        "receipt_content_digest": "a" * 64,
+        "receipt_revision": 1,
+        "upstream_field_revision": 1,
+        "row_digest": "b" * 64,
+        "call_order": 1,
+        "classification": classification,
+        "lane": "red" if red else "degraded",
+        "decision_state": "undecided",
+        "ordinary_batch_eligible": False,
+        "degraded_batch_eligible": not red,
+        "causal_rule_codes": ["llm_council_unavailable"],
+    }
+
+
+@pytest.mark.parametrize("classification", ["green", "amber"])
+@pytest.mark.parametrize("accept", [False, True])
+def test_linux_degraded_review_discloses_council_and_keeps_issue_separate(tmp_path, capsys, classification, accept):
+    state, store = _v3_state(tmp_path, local=True)
+    state["events"].append({"handicap_results_all": _field_rows()})
+    row = _linux_review_row(classification)
+    decisions = []
+    prompts = []
+
+    class Adapter:
+        requires_explicit_issue = True
+
+        def approval_page(self, *_args, **_kwargs):
+            return {"snapshot_id": "snapshot:synthetic", "rows": [row], "total": 1}
+
+        def decide_approval(self, _context, payload):
+            decisions.append(payload)
+            return {"action": payload["action"], "issued": False}
+
+        def acknowledge_issue(self, *_args):
+            pytest.fail("neither a declined review nor a declined issue may issue marks")
+
+    def answer(prompt):
+        prompts.append(prompt)
+        if len(prompts) == 1:
+            displayed = capsys.readouterr().out
+            assert "LLM council unavailable" in displayed
+            assert "Formula + trained ML only" in displayed
+            assert "field:heat-one" in displayed
+            assert "approval does not issue" in displayed
+            return "y" if accept else "n"
+        assert "Issue these approved marks now?" in prompt
+        return "n"
+
+    result = review_v3_approval_queue(
+        state, authority_store=store, v3_adapter=Adapter(), input_fn=answer, checkpoint_callback=lambda _: True
+    )
+    if accept:
+        assert result == [{"action": "degraded_batch_accept", "issued": False}]
+        assert decisions[0]["selected"][0]["receipt_id"] == row["receipt_id"]
+        assert decisions[0]["reason_code"] == "judge_degraded_review"
+        assert state["v3_issue_status"] == "approved_unissued"
+    else:
+        assert result == decisions == []
+        assert "v3_pending_approval_decision" not in state
+    assert "v3_issue_batches" not in state
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"ordinary_batch_eligible": True},
+        {"classification": "red"},
+        {"classification": "unknown"},
+        {"lane": "ordinary"},
+        {"degraded_batch_eligible": False},
+        {"causal_rule_codes": []},
+        {"causal_rule_codes": None},
+    ],
+)
+def test_linux_contradictory_review_evidence_blocks_before_prompt_or_mutation(tmp_path, change):
+    state, store = _v3_state(tmp_path, local=True)
+    before = deepcopy(state)
+
+    class Adapter:
+        requires_explicit_issue = True
+
+        def approval_page(self, *_args, **_kwargs):
+            return {"snapshot_id": "snapshot:synthetic", "rows": [{**_linux_review_row(), **change}], "total": 1}
+
+        def decide_approval(self, *_args):
+            pytest.fail("contradictory review evidence must never reach approval")
+
+    with pytest.raises(RuntimeError, match="contradicts.*council-unavailable review"):
+        review_v3_approval_queue(
+            state,
+            authority_store=store,
+            v3_adapter=Adapter(),
+            input_fn=lambda _: pytest.fail("contradictory review evidence must block before prompting"),
+            checkpoint_callback=lambda _: pytest.fail("contradictory review evidence must not checkpoint"),
+        )
+    assert state == before
+
+
+def test_linux_red_field_uses_individual_review_with_council_disclosure(tmp_path, capsys):
+    state, store = _v3_state(tmp_path, local=True)
+    row = _linux_review_row("red")
+    decisions = []
+
+    class Adapter:
+        requires_explicit_issue = True
+
+        def approval_page(self, *_args, **_kwargs):
+            return {"snapshot_id": "snapshot:synthetic", "rows": [] if decisions else [row], "total": 1}
+
+        def approval_detail(self, *_args, **_kwargs):
+            return {"detail": {}}
+
+        def decide_approval(self, _context, payload):
+            decisions.append(payload)
+            return {"action": payload["action"], "issued": False}
+
+    def answer(prompt):
+        assert "A=accept, X=exclude, D=defer" in prompt
+        assert "LLM council unavailable" in capsys.readouterr().out
+        return "d"
+
+    assert review_v3_approval_queue(
+        state, authority_store=store, v3_adapter=Adapter(), input_fn=answer, checkpoint_callback=lambda _: True
+    ) == [{"action": "defer", "issued": False}]
+    assert decisions[0]["selected"][0]["receipt_id"] == row["receipt_id"]
+    assert "v3_issue_batches" not in state
+
+
 def test_acknowledgment_uses_stable_issue_identity_and_stores_batch_on_field_rows(tmp_path):
     state, store = _v3_state(tmp_path)
     rows = _field_rows()

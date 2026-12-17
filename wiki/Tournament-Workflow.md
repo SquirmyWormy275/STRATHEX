@@ -31,7 +31,9 @@ numeric previews and rehearsal fixtures do not provide the same authority.
 2. Generate the actual heats and stand assignments.
 3. Calculate proposed marks for each exact field.
 4. Open the review queue and deliberately approve each affected field. Linux's
-   unavailable council requires degraded or individual review.
+   unavailable council requires degraded or individual review. The queue displays
+   the absent council and exact degraded fields before confirmation; contradictory
+   Linux review lanes stop for investigation. See [review evidence](https://github.com/SquirmyWormy275/STRATHEX/blob/main/docs/V3_DEGRADED_REVIEW_EVIDENCE.md).
 5. Confirm **Issue these approved marks now?** as a separate action.
 6. Check the issued official sheet and run the race.
 7. Enter an outcome for every issued competitor and authorize official placings.
