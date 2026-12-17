@@ -26,7 +26,7 @@ They preserve the retro application and saved competition authority.
 ## What works today?
 
 **V2** runs locally on Linux and Windows. New **Linux V3** profiles pair STRATHEX
-7.4.6 with STRATHMARK 3.0.0rc14 and support review, issue, results, recovery and
+7.4.7 with STRATHMARK 3.0.0rc14 and support review, issue, results, recovery and
 later-round learning. They require a separately configured runtime, trained model,
 signing authority and independent backups.
 

@@ -5,6 +5,13 @@ This page records how the application changed; older limitations apply to those
 versions. Full dated notes remain in the
 [repository](https://github.com/SquirmyWormy275/STRATHEX/tree/main/docs).
 
+## 7.4.7
+
+Shows the unavailable council and exact fields before Linux degraded approval.
+Contradictory local review lanes stop before a decision, red fields stay individual,
+and issue still requires separate confirmation. The reviewed rc14 producer and
+existing profiles are unchanged. See [review evidence](https://github.com/SquirmyWormy275/STRATHEX/blob/main/docs/V3_DEGRADED_REVIEW_EVIDENCE.md).
+
 ## 7.4.6
 
 Rehearsal profiles cannot write official results or export official schedules.

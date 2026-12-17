@@ -1,6 +1,6 @@
 # Current Runtime Contract
 
-**Applies to:** STRATHEX 7.4.6
+**Applies to:** STRATHEX 7.4.7
 **Prediction authority:** the competition-root selection persisted by STRATHEX; V2 remains the production baseline and V3 remains opt-in under exact readiness evidence
 
 ## Competition authority
@@ -11,14 +11,14 @@ The choice locks before the first numeric operation. Neither engine may call the
 
 ## Supported release profiles
 
-STRATHEX 7.4.6 uses the reviewed STRATHMARK 3.0.0rc14 security source for new
+STRATHEX 7.4.7 uses the reviewed STRATHMARK 3.0.0rc14 security source for new
 installations. The package still supplies the established V2 numerical engine
 and its frozen `2.0.0` calculation contract. Package installation never selects
 an engine on behalf of a competition.
 
 | Profile | Runtime boundary |
 | --- | --- |
-| New local Linux competition | STRATHEX 7.4.6 with the separately installed reviewed STRATHMARK 3.0.0rc14 runtime, exact model and persistent installation key. |
+| New local Linux competition | STRATHEX 7.4.7 with the separately installed reviewed STRATHMARK 3.0.0rc14 runtime, exact model and persistent installation key. |
 | Retained rc13/7.4.5, rc12/7.4.4 or rc7/7.4.2 competition | Original application, interpreter, source, model, key and saved authority. Keep the complete original profile available for compatible resumption. |
 | Retained numeric preview or V7 service rehearsal | Its separately frozen source and contract. The new Linux pair does not replace either profile. |
 

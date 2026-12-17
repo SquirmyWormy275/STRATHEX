@@ -1,5 +1,11 @@
 # Changelog
 
+## [7.4.7] - 2026-12-17
+
+- Disclose the unavailable LLM council and exact field identities before deliberate Linux degraded review.
+- Refuse contradictory Linux approval-lane evidence before a prompt or decision; retain separate issue confirmation.
+- Preserve reviewed STRATHMARK rc14 source/model pins, all retained profiles and V2 behavior. See [degraded-review evidence](docs/V3_DEGRADED_REVIEW_EVIDENCE.md).
+
 ## [7.4.5] - 2026-10-19
 
 - Authenticate complete saved competition bytes against private installation evidence; preserve unbound historical files for reviewed recovery with their retained profile.

@@ -1209,6 +1209,20 @@ def review_v3_approval_queue(
                     raise RuntimeError("approval snapshot changed during review; reload the queue")
                 page["rows"].extend(following["rows"])
         rows = [row for row in page.get("rows", []) if row.get("decision_state") == "undecided"]
+        from woodchopping.strathmark_v3_linux import LINUX_CONTRACT_DIGEST
+
+        if context.contract_identity == LINUX_CONTRACT_DIGEST:
+            for row in rows:
+                red = row.get("classification") == "red"
+                if (
+                    row.get("classification") not in {"green", "amber", "red"}
+                    or row.get("ordinary_batch_eligible") is not False
+                    or row.get("degraded_batch_eligible") is not (not red)
+                    or row.get("lane") != ("red" if red else "degraded")
+                    or not isinstance(row.get("causal_rule_codes"), list)
+                    or "llm_council_unavailable" not in row.get("causal_rule_codes", [])
+                ):
+                    raise RuntimeError("Linux approval evidence contradicts the required council-unavailable review")
         if not rows:
             print("\n[OK] No undecided V3 fields remain in the approval queue.")
             return decisions
@@ -1216,6 +1230,8 @@ def review_v3_approval_queue(
         degraded = [row for row in rows if row.get("degraded_batch_eligible") is True]
         flagged = [row for row in rows if row not in ordinary and row not in degraded]
         print(f"\nV3 APPROVAL QUEUE: {len(ordinary)} ordinary | {len(degraded)} degraded | {len(flagged)} flagged")
+        if context.contract_identity == LINUX_CONTRACT_DIGEST:
+            print("LLM council unavailable. These fields use Formula + trained ML only.")
 
         selected: list[Mapping[str, Any]]
         action: str
@@ -1230,6 +1246,12 @@ def review_v3_approval_queue(
             action = "ordinary_batch_accept"
             reason_code = "judge_batch_review"
         elif degraded:
+            if context.contract_identity == LINUX_CONTRACT_DIGEST:
+                print("Review the exact fields below; approval does not issue their marks.")
+                for row in degraded:
+                    print(
+                        f"  {row['field_id']} | {row['classification']} | rules: {', '.join(row['causal_rule_codes'])}"
+                    )
             if ask(f"Approve {len(degraded)} degraded field(s) as one explicit batch? (y/n): ").strip().lower() != "y":
                 return decisions
             selected = degraded

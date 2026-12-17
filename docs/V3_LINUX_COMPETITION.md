@@ -1,6 +1,12 @@
 # Complete local Linux V3 competitions
 
-New STRATHEX 7.4.6 installations use the reviewed STRATHMARK 3.0.0rc14 security source for the separate Linux competition profile. Select V2 or V3 explicitly at the competition root; children inherit it and the first numeric action locks the choice. Linux V3 displays `LINUX READY` and records mode `local`. It runs actual Formula + trained CatBoost, pooling, capability adjustment, and complete-field optimization. The LLM council is unavailable, so fields require degraded or individual judge review. Windows compatibility tests do not provision Windows V7 production eligibility; its CNG qualification remains a separate installation gate.
+New STRATHEX 7.4.7 installations use the reviewed STRATHMARK 3.0.0rc14 security source for the separate Linux competition profile. Select V2 or V3 explicitly at the competition root; children inherit it and the first numeric action locks the choice. Linux V3 displays `LINUX READY` and records mode `local`. It runs actual Formula + trained CatBoost, pooling, capability adjustment, and complete-field optimization. The LLM council is unavailable, so fields require degraded or individual judge review. Windows compatibility tests do not provision Windows V7 production eligibility; its CNG qualification remains a separate installation gate.
+
+The review queue explicitly discloses the absent council and lists exact fields
+before degraded-batch confirmation. Contradictory Linux lanes stop before any
+decision. Red fields remain individual review, and issue has its own confirmation.
+See the [review evidence and reproducible checks](V3_DEGRADED_REVIEW_EVIDENCE.md).
+Retained 7.4.6/rc14 profiles keep their original installed files and saved data.
 
 Install V2/STRATHEX and V3 in separate Python 3.13 environments. Keep the reviewed V2 dependency intact. The consumer accepts only the explicitly reviewed source-digest/package-version pairs in [the Linux adapter](../woodchopping/strathmark_v3_linux.py). Retained rc13/7.4.5, rc12/7.4.4 and rc7/7.4.2 profiles keep their original application/runtime pair; the security rc14 pair is for new installations. Every competition still binds its exact code, Formula, ML bundle and installation signing key. Changing an installed runtime in place does not migrate that identity. Supply an authorized, verified trained ML bundle, and keep models and private history outside the repository. Follow STRATHMARK's [full runtime, model, policy, and recovery runbook](https://github.com/SquirmyWormy275/STRATHMARK/blob/main/docs/V3_LINUX_COMPETITION.md).
 
