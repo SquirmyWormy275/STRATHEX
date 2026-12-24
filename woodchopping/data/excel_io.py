@@ -530,6 +530,33 @@ def _workbook_name_mapping(workbook):
     return {str(name).strip().lower(): str(identity).strip() for name, identity in zip(names, frame["CompetitorID"])}
 
 
+def _normalize_result_header(header: str) -> str:
+    """Normalize supported Results-sheet header aliases to canonical record keys."""
+    raw = str(header).strip()
+    lower = raw.lower()
+    if lower == "competitorid" or ("competitor" in lower and "id" in lower):
+        return "CompetitorID"
+    if lower == "event" or "event" in lower:
+        return "Event"
+    if lower == "time (seconds)" or ("time" in lower and "date" not in lower):
+        return "Time (seconds)"
+    if lower == "size (mm)" or "diameter" in lower or ("size" in lower and "mm" in lower):
+        return "Size (mm)"
+    if lower == "species code" or "species" in lower:
+        return "Species Code"
+    if lower in {"date", "date (optional)"} or "date" in lower:
+        return "Date"
+    if lower == "quality":
+        return "Quality"
+    if lower in {"heatid", "heat id"}:
+        return "HeatID"
+    if lower == "round":
+        return "Round"
+    if lower in {"finishposition", "finish position"}:
+        return "FinishPosition"
+    return raw
+
+
 def append_results_to_excel(
     heat_assignment_df, wood_selection, round_object=None, tournament_state=None, event_name=None
 ):
@@ -822,10 +849,14 @@ def append_results_to_excel(
             if not any(headers):
                 headers = canonical_headers
 
-        # Write values aligned by header name so legacy schemas with extra/reordered
-        # columns (e.g., Round) never suffer positional column mismatch.
+        # Write values aligned by normalized header name so legacy schemas with extra,
+        # reordered, or aliased columns (e.g., Time, Diameter (mm), Date (optional), Round)
+        # never silently drop values or suffer positional mismatch.
         for record in rows_to_write:
-            append_literal_row(ws, [record.get(col, "") for col in headers])
+            append_literal_row(
+                ws,
+                [record.get(_normalize_result_header(col), record.get(col, "")) for col in headers],
+            )
 
         save_workbook(wb, paths.EXCEL_FILE)
         wb.close()
