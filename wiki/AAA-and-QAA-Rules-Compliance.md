@@ -26,5 +26,5 @@ Check the actual competitors, stands, marks, warnings and authorized changes.
 Use the V3 issued sheet when running a V3 field. Simulation assists review; it does
 not establish formal compliance.
 
-The shared [handicap reference](https://github.com/SquirmyWormy275/STRATHMARK/wiki/Handicap-Mark-Math)
+The shared [handicap reference](https://github.com/akaper275/STRATHMARK/wiki/Handicap-Mark-Math)
 explains start counts, book marks, field rebasing and officials' responsibilities.

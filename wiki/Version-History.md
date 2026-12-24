@@ -3,7 +3,7 @@
 For current installation choices, use [Engine selection](Choosing-the-Prediction-Engine).
 This page records how the application changed; older limitations apply to those
 versions. Full dated notes remain in the
-[repository](https://github.com/SquirmyWormy275/STRATHEX/tree/main/docs).
+[repository](https://github.com/akaper275/STRATHEX/tree/main/docs).
 
 ## 7.4.6
 
@@ -18,7 +18,7 @@ record. The trusted installer pins its recovery helper; selected Python profiles
 are checked before each execution. Browser workspaces require HTTPS even on
 loopback. New profiles pair with STRATHMARK 3.0.0rc14; all earlier complete profiles
 remain available for their saved competitions. See the
-[release notes](https://github.com/SquirmyWormy275/STRATHEX/blob/main/docs/RELEASE_v7.4.6.md).
+[release notes](https://github.com/akaper275/STRATHEX/blob/main/docs/RELEASE_v7.4.6.md).
 
 ## 7.4.5
 
@@ -36,7 +36,7 @@ legacy integrity inspection and finite GPG resource limits.
 
 New profiles pair with STRATHMARK 3.0.0rc13. Original 7.4.4/rc12 and 7.4.2/rc7
 profiles, numerical rules, trained model, keys and saved competition identities are
-preserved. See the [release notes](https://github.com/SquirmyWormy275/STRATHEX/blob/main/docs/RELEASE_v7.4.5.md).
+preserved. See the [release notes](https://github.com/akaper275/STRATHEX/blob/main/docs/RELEASE_v7.4.5.md).
 This maintenance release does not grant Windows V7 production qualification.
 
 ## 7.4.4

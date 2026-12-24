@@ -2,7 +2,7 @@
 
 STRATHEX helps judges set up and run woodchopping competitions. It is a terminal
 application with menus for events, tournaments, competitors, results and exports.
-[STRATHMARK](https://github.com/SquirmyWormy275/STRATHMARK/wiki) calculates the
+[STRATHMARK](https://github.com/akaper275/STRATHMARK/wiki) calculates the
 predicted cutting times and handicap marks.
 
 ## Find what you need
@@ -41,7 +41,7 @@ establish Windows production qualification.
 Read the engine label when choosing V3.
 
 The accuracy changes are available in a separate
-[Accuracy Preview](https://github.com/SquirmyWormy275/STRATHMARK/wiki/Accuracy-Preview).
+[Accuracy Preview](https://github.com/akaper275/STRATHMARK/wiki/Accuracy-Preview).
 They have not replaced the competition model.
 
 ## For contributors
@@ -49,4 +49,4 @@ They have not replaced the competition model.
 Use [Development](Development) for setup and tests, [Architecture](Architecture)
 for application boundaries, and [Version history](Version-History) for changes.
 Detailed specifications and dated release records live in the
-[repository docs](https://github.com/SquirmyWormy275/STRATHEX/tree/main/docs).
+[repository docs](https://github.com/akaper275/STRATHEX/tree/main/docs).

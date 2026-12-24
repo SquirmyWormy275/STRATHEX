@@ -32,7 +32,7 @@ is provisioned privately; an existing nonempty directory is checked without
 rewriting its permissions or files. A shared writable parent also causes refusal.
 Use a dedicated reviewed location under your account, preserving the original
 profile and backups before any move. See the
-[installation guide](https://github.com/SquirmyWormy275/STRATHEX/blob/main/docs/PORTABLE_INSTALLATION.md).
+[installation guide](https://github.com/akaper275/STRATHEX/blob/main/docs/PORTABLE_INSTALLATION.md).
 
 ## Does race day need a network connection?
 
@@ -71,7 +71,7 @@ is unavailable. Retained local council experiments are diagnostic candidates.
 ## Have the accuracy changes been implemented?
 
 Yes, in the separate
-[Accuracy Preview](https://github.com/SquirmyWormy275/STRATHMARK/wiki/Accuracy-Preview)
+[Accuracy Preview](https://github.com/akaper275/STRATHMARK/wiki/Accuracy-Preview)
 program. They are not enabled in competition predictions. Its historical 2.81% gain
 misses the 5% qualification target and has no independent future validation.
 

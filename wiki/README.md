@@ -1,7 +1,7 @@
 # Maintain the STRATHEX wiki
 
 This directory contains the source for the
-[GitHub wiki](https://github.com/SquirmyWormy275/STRATHEX/wiki). `Home.md` is its
+[GitHub wiki](https://github.com/akaper275/STRATHEX/wiki). `Home.md` is its
 front page; `_Sidebar.md` and `_Footer.md` provide navigation. This README is not
 published as a wiki page.
 

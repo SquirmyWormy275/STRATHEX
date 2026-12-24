@@ -44,4 +44,4 @@ wood or curated peak windows need separate calls. The simulator fixes its eviden
 rejects mixed model bundles and stops rather than returning a partial field.
 
 For the module map and detailed interfaces, see the
-[architecture document](https://github.com/SquirmyWormy275/STRATHEX/blob/main/docs/ARCHITECTURE.md).
+[architecture document](https://github.com/akaper275/STRATHEX/blob/main/docs/ARCHITECTURE.md).
