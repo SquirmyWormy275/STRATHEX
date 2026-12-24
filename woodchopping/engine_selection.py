@@ -6,9 +6,12 @@ numeric field operation to exactly that engine.  Transport policy remains
 inside each engine adapter; an adapter error is never interpreted as permission
 to call the other engine.
 
-The V3 adapter implements the authenticated V7 lifecycle in
-``strathmark_v3_client``. An unconfigured adapter fails closed with a typed
-:class:`EngineAdapterUnavailableError`. STRATHEX permits V3 rehearsal only.
+The V3 adapter implements the authenticated V7 rehearsal lifecycle in
+``strathmark_v3_client`` and the local Linux competition runtime in
+``strathmark_v3_linux``. An unconfigured adapter fails closed with a typed
+:class:`EngineAdapterUnavailableError`. STRATHEX permits V2 production,
+Linux local V3 competition mode, and V3 rehearsal; full Windows/V7 production
+mode remains gated behind an explicit cutover release.
 """
 
 from __future__ import annotations

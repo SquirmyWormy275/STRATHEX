@@ -1,5 +1,13 @@
 # Changelog
 
+## [7.4.6] - 2026-10-19
+
+- Block V3 rehearsal scopes from writing official results or exporting official schedules; require issued receipt rows before local Linux V3 result collection, settlement, and workbook export.
+- Verify reviewed competitor IDs against the live workbook both before result entry and at canonical write; escape control characters in official text schedules without mutating stored identities.
+- Bound workbook snapshots and 16 MiB JSON saves before parsing, enforce protected ancestry with exclusive private staging for workbook writes, and verify selected runtime inputs before execution.
+- Require an independently acquired manifest SHA256 for portable installation and verified HTTPS (including loopback) for browser workspace links.
+- Pair new profiles with reviewed STRATHMARK 3.0.0rc14 while preserving unchanged V2 mathematics, Formula, and trained models. See [7.4.6 release notes](docs/RELEASE_v7.4.6.md).
+
 ## [7.4.5] - 2026-10-19
 
 - Authenticate complete saved competition bytes against private installation evidence; preserve unbound historical files for reviewed recovery with their retained profile.
@@ -44,6 +52,17 @@
 - Add an offline wheel/model installer with immutable profiles, independent read-back-verified backups, and rollback retaining saved competitions and signing keys.
 - Verify copied real-meet operation separately from synthetic release tests and document accuracy, local council evaluation, installation and recovery.
 
+## [7.3.2] - 2026-10-03
+
+- Pin the Linux competition consumer to STRATHMARK 3.0.0rc4 with serialized SQLite startup/state/command readers, preventing Windows sharing violations and inconsistent reads. See [7.3.2 release notes](docs/RELEASE_v7.3.2.md).
+
+## [7.3.1] - 2026-10-03
+
+- Coordinate the rc4 portable recovery archive fix normalizing Windows filesystem paths to archive member names before strict readback verification. See [7.3.1 release notes](docs/RELEASE_v7.3.1.md).
+
+## [7.3.0] - 2026-10-03
+
+- Add the complete separate Linux V3 competition workflow (Formula + trained ML, signed persistent local authority, mark-free seeding, separate approval and issue confirmation, outcomes, settlement, later-round learning, official corrections, and verified recovery). See [7.3.0 release notes](docs/RELEASE_v7.3.0.md).
 
 ## [7.2.1] - 2026-10-02
 

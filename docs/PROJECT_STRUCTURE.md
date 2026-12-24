@@ -13,6 +13,7 @@ woodchopping/
   data/
     excel_io.py              canonical workbook writes + best-effort ResultStore
     history_merge.py         de-duplicated Excel/store evidence
+    history_normalization.py historical species/diameter normalization for simulator views
     store_registry.py        process-local ResultStore registry
   handicaps/
     calculator.py            live field preparation and routed calculation
@@ -34,9 +35,9 @@ woodchopping/
 
 ## Compatibility code
 
-`woodchopping/predictions/` contains archived local predictor and diagnostic modules used by historical audits. It is no longer imported eagerly, and live v7 calculation does not use its XGBoost, Ollama, expected-error, QAA, or 97/3 behavior.
+The retired `woodchopping/predictions/` local predictor package (XGBoost, Ollama, expected-error, QAA, and 97/3 logic) has been removed. The single retained historical time-normalization helper used by the championship simulator lives in `woodchopping/data/history_normalization.py`.
 
-Older solution reports remain compatibility/history surfaces. New calculation logic belongs at the STRATHMARK adapter boundary, not in archived predictor modules.
+Older solution reports remain compatibility/history records. New calculation logic belongs at the STRATHMARK adapter boundary.
 
 ## Tests
 
