@@ -38,7 +38,7 @@ The trigger was always the same shape: a competitor with one, zero, or only non-
 - Pre-coercing the time column with `pd.to_numeric(errors="coerce")`. This converts non-numeric strings to NaN (correct) but doesn't drop them before polyfit sees them — the NaN makes it to LAPACK
 
 ## Solution
-**Defensive guard upstream of `np.polyfit`**, applied in both [woodchopping/data/preprocessing.py](../../../woodchopping/data/preprocessing.py) and [woodchopping/predictions/ml_model.py](../../../woodchopping/predictions/ml_model.py):
+**Defensive guard upstream of `np.polyfit`**, applied in both [woodchopping/data/preprocessing.py](../../../woodchopping/data/preprocessing.py) and `woodchopping/predictions/ml_model.py` (retired and removed):
 
 ```python
 import numpy as np
@@ -84,6 +84,6 @@ Returning a default (0.0 slope) for competitors with insufficient data is defens
 
 ## Related Issues
 - [woodchopping/data/preprocessing.py](../../../woodchopping/data/preprocessing.py) — primary guard location
-- [woodchopping/predictions/ml_model.py](../../../woodchopping/predictions/ml_model.py) — per-competitor trend calculation
+- `woodchopping/predictions/ml_model.py` (retired and removed) — historical per-competitor trend calculation
 - [docs/ML_AUDIT_REPORT.md](../../ML_AUDIT_REPORT.md) — ML feature set documentation
 - Python numpy docs: `numpy.polyfit`, `numpy.linalg.lstsq` — LAPACK backend notes

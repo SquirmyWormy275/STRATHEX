@@ -1,6 +1,6 @@
 # Contributing to STRATHEX
 
-Start with [AGENTS.md](AGENTS.md) and [ONBOARDING.md](ONBOARDING.md). Use Python 3.13 on Linux or Windows and install `.[dev,api-test]` in a virtual environment.
+Start with [ONBOARDING.md](ONBOARDING.md). Use Python 3.13 on Linux or Windows and install `.[dev,api-test]` in a virtual environment.
 
 Prove a defect with its actual trigger before repairing behavior. Keep synthetic workbooks and all database, authority, command, and pytest paths separate from operator data. Preserve stable identities and competition-root engine selection through save, resume, failure, and round progression. Numeric V2 behavior and V3 service contracts remain STRATHMARK responsibilities.
 

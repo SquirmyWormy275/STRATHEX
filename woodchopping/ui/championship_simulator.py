@@ -23,8 +23,8 @@ import numpy as np
 import pandas as pd
 
 from woodchopping.data import load_results_df
+from woodchopping.data.history_normalization import get_competitor_historical_times_normalized
 from woodchopping.handicaps import calculate_ai_enhanced_handicaps
-from woodchopping.predictions.baseline import get_competitor_historical_times_normalized
 from woodchopping.simulation.monte_carlo import run_monte_carlo_simulation
 from woodchopping.simulation.visualization import (
     generate_simulation_summary,

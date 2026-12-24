@@ -97,7 +97,3 @@ ignore = ["E501"]
 # Test scripts and benchmark scripts frequently manipulate sys.path before
 # importing project modules — E402 is expected.
 "tests/**/*.py" = ["E402", "F401", "F841"]
-# Optional ML backends (xgboost and sklearn) are imported inside
-# try/except ImportError blocks as availability sentinels. Ruff cannot tell
-# they gate downstream code paths.
-"woodchopping/predictions/ml_model.py" = ["F401"]

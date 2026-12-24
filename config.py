@@ -347,47 +347,6 @@ class BaselineV2HybridConfig:
 
 
 # =============================================================================
-# LLM Configuration (Ollama)
-# =============================================================================
-
-
-@dataclass(frozen=True)
-class LLMConfig:
-    """Ollama LLM settings for AI-enhanced predictions"""
-
-    DEFAULT_MODEL: str = "qwen2.5:32b"
-    """Default Ollama model (32B parameters for maximum mathematical precision)"""
-
-    PREDICTION_MODEL: str = "qwen2.5:32b"
-    """Model for time predictions and race analysis (same as default for consistency)"""
-
-    OLLAMA_URL: str = "http://localhost:11434/api/generate"
-    """Ollama API endpoint"""
-
-    TIMEOUT_SECONDS: int = 120
-    """Request timeout in seconds (increased for comprehensive analyses)"""
-
-    MAX_RETRIES: int = 2
-    """Maximum retry attempts for failed requests"""
-
-    # Token limits for different use cases
-    TOKENS_TIME_PREDICTION: int = 50
-    """Token limit for single-number time predictions (fast responses)"""
-
-    TOKENS_ANALYSIS_SHORT: int = 200
-    """Token limit for short comparative analysis (3-4 sentences)"""
-
-    TOKENS_FAIRNESS_ASSESSMENT: int = 5000
-    """Token limit for comprehensive fairness assessment (detailed multi-paragraph analysis)"""
-
-    TOKENS_PREDICTION_ANALYSIS: int = 1000
-    """Token limit for comprehensive prediction method analysis (15-20 sentence multi-section analysis)"""
-
-    TOKENS_CHAMPIONSHIP_ANALYSIS: int = 800
-    """Token limit for championship race analysis (6-section sports commentary, 2-4 sentences each)"""
-
-
-# =============================================================================
 # File Paths & Excel Configuration
 # =============================================================================
 
@@ -480,7 +439,6 @@ data_req = DataRequirements()
 ml_config = MLConfig()
 sim_config = SimulationConfig()
 baseline_v2_config = BaselineV2HybridConfig()
-llm_config = LLMConfig()
 paths = Paths()
 events = EventCodes()
 display = DisplayConfig()

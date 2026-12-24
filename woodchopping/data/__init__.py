@@ -14,6 +14,7 @@ from woodchopping.data.excel_io import (
     load_wood_data,
     save_time_to_results,
 )
+from woodchopping.data.history_normalization import get_competitor_historical_times_normalized
 from woodchopping.data.preprocessing import (
     calculate_adaptive_half_lives,
     engineer_features_for_ml,
@@ -69,6 +70,7 @@ __all__ = [
     "validate_results_data",
     "validate_heat_data",
     "standardize_results_data",
+    "get_competitor_historical_times_normalized",
     # Preprocessing
     "engineer_features_for_ml",
     # Baseline V2 Preprocessing
