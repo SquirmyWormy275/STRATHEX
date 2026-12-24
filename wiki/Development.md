@@ -1,7 +1,7 @@
 # Development
 
 Read [ONBOARDING.md](https://github.com/SquirmyWormy275/STRATHEX/blob/main/ONBOARDING.md)
-and `AGENTS.md` before changing code. Use Python 3.13 in an isolated environment.
+before changing code. Use Python 3.13 in an isolated environment.
 
 ## Install contributor tools
 

@@ -70,6 +70,6 @@ Every quality adjustment must bias predictions *slower* as quality rises. In the
 
 ## Related Issues
 - [wiki/Data-Model.md](../../../wiki/Data-Model.md) — judge-facing description of the Results sheet
-- [woodchopping/predictions/ai_predictor.py](../../../woodchopping/predictions/ai_predictor.py) — LLM prompt that must keep the direction explicit
-- [woodchopping/predictions/baseline.py](../../../woodchopping/predictions/baseline.py) — baseline normalization using quality
-- [woodchopping/predictions/ml_model.py](../../../woodchopping/predictions/ml_model.py) — ML feature engineering with monotone constraints
+- `woodchopping/predictions/ai_predictor.py` (retired and removed) — historical LLM prompt that kept the direction explicit
+- `woodchopping/predictions/baseline.py` (retired and removed) — historical baseline normalization using quality
+- `woodchopping/predictions/ml_model.py` (retired and removed) — historical ML feature engineering with monotone constraints

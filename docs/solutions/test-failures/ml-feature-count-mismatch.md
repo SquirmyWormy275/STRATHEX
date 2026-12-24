@@ -46,7 +46,7 @@ The user's reaction when it was discovered: *"What the fuck kind of AI slop mism
 **Three changes, applied together:**
 
 ### 1. Rebuild `predict_time_ml()` to construct the full 19-feature vector at inference time
-The fix is mechanical — every feature used at training time must be computed at inference time from the live inputs (competitor, event, wood profile, and competitor history DataFrame). The authoritative feature list lives in [woodchopping/predictions/ml_model.py::get_ml_features()](../../../woodchopping/predictions/ml_model.py). `predict_time_ml()` must call that same function (or a shared helper) so drift between training and inference is impossible going forward.
+The fix is mechanical — every feature used at training time must be computed at inference time from the live inputs (competitor, event, wood profile, and competitor history DataFrame). The historical feature list lived in `woodchopping/predictions/ml_model.py::get_ml_features()` (retired and removed). `predict_time_ml()` must call that same function (or a shared helper) so drift between training and inference is impossible going forward.
 
 ### 2. Add a shape assertion at the XGBoost call boundary
 ```python
@@ -88,7 +88,7 @@ The underlying failure is a *training/inference contract* problem: two functions
 - When retraining the model, re-run the end-to-end test against the new artifact before shipping. Do not trust training metrics alone as evidence that inference works
 
 ## Related Issues
-- [woodchopping/predictions/ml_model.py](../../../woodchopping/predictions/ml_model.py) — `get_ml_features()` (feature list source), `train_xgboost_model()`, `predict_time_ml()`
-- [woodchopping/predictions/prediction_aggregator.py](../../../woodchopping/predictions/prediction_aggregator.py) — the selection logic that hid the failure
+- `woodchopping/predictions/ml_model.py` (retired and removed) — historical `get_ml_features()`, `train_xgboost_model()`, `predict_time_ml()`
+- `woodchopping/predictions/prediction_aggregator.py` (retired and removed) — historical selection logic that hid the failure
 - [docs/ML_AUDIT_REPORT.md](../../ML_AUDIT_REPORT.md) — current feature set documentation
 - [docs/solutions/data-integrity/sparse-competitor-data-fallback.md](../data-integrity/sparse-competitor-data-fallback.md) — related sparsity-handling pattern; the eligibility filter feeds the ML training set

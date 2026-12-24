@@ -164,6 +164,11 @@ class PredictionAuthorityStore:
                     current_digest TEXT NOT NULL,
                     backup_digest TEXT
                 );
+                CREATE TABLE IF NOT EXISTS authority_pending_save_payloads (
+                    normalized_path TEXT PRIMARY KEY,
+                    pending_digest TEXT NOT NULL,
+                    expected_current_digest TEXT
+                );
                 CREATE TABLE IF NOT EXISTS authority_save_bindings (
                     save_id TEXT PRIMARY KEY,
                     scope_id TEXT NOT NULL,
@@ -441,6 +446,85 @@ class PredictionAuthorityStore:
             ).fetchone()
         return (None, None) if row is None else (row["current_digest"], row["backup_digest"])
 
+    def pending_save_payload_digest(self, path: str | Path) -> tuple[str | None, str | None]:
+        """Return an in-flight pre-authorized digest and its expected prior digest."""
+        normalized = str(Path(path).absolute())
+        with self._connect() as connection:
+            row = connection.execute(
+                """SELECT pending_digest, expected_current_digest
+                   FROM authority_pending_save_payloads WHERE normalized_path = ?""",
+                (normalized,),
+            ).fetchone()
+        return (None, None) if row is None else (row["pending_digest"], row["expected_current_digest"])
+
+    def prepare_save_payload(self, path: str | Path, digest: str, *, previous_digest: str | None) -> None:
+        """Pre-authorize a validated save digest before atomic file replacement."""
+        normalized = str(Path(path).absolute())
+        with self._connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            row = connection.execute(
+                "SELECT current_digest FROM authority_save_payloads WHERE normalized_path = ?", (normalized,)
+            ).fetchone()
+            current = None if row is None else row["current_digest"]
+            if current != previous_digest:
+                raise AuthorityStateError("save changed concurrently; preserved files require recovery review")
+            connection.execute(
+                """INSERT INTO authority_pending_save_payloads(
+                       normalized_path, pending_digest, expected_current_digest
+                   ) VALUES (?, ?, ?)
+                   ON CONFLICT(normalized_path) DO UPDATE SET
+                   pending_digest=excluded.pending_digest,
+                   expected_current_digest=excluded.expected_current_digest""",
+                (normalized, digest, previous_digest),
+            )
+
+    def clear_pending_save_payload(self, path: str | Path, *, pending_digest: str | None = None) -> None:
+        """Remove a pending pre-authorization after failed replacement or clean reload."""
+        normalized = str(Path(path).absolute())
+        with self._connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            if pending_digest is None:
+                connection.execute(
+                    "DELETE FROM authority_pending_save_payloads WHERE normalized_path = ?",
+                    (normalized,),
+                )
+            else:
+                connection.execute(
+                    """DELETE FROM authority_pending_save_payloads
+                       WHERE normalized_path = ? AND pending_digest = ?""",
+                    (normalized, pending_digest),
+                )
+
+    def commit_pending_save_payload(self, path: str | Path, digest: str) -> bool:
+        """Finalize a pre-authorized save digest observed on disk after an interrupted commit."""
+        normalized = str(Path(path).absolute())
+        with self._connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            pending = connection.execute(
+                """SELECT pending_digest, expected_current_digest
+                   FROM authority_pending_save_payloads WHERE normalized_path = ?""",
+                (normalized,),
+            ).fetchone()
+            if pending is None or pending["pending_digest"] != digest:
+                return False
+            row = connection.execute(
+                "SELECT current_digest FROM authority_save_payloads WHERE normalized_path = ?", (normalized,)
+            ).fetchone()
+            current = None if row is None else row["current_digest"]
+            if current != pending["expected_current_digest"]:
+                return False
+            connection.execute(
+                """INSERT INTO authority_save_payloads(normalized_path, current_digest, backup_digest)
+                   VALUES (?, ?, ?) ON CONFLICT(normalized_path) DO UPDATE SET
+                   current_digest=excluded.current_digest, backup_digest=excluded.backup_digest""",
+                (normalized, digest, current),
+            )
+            connection.execute(
+                "DELETE FROM authority_pending_save_payloads WHERE normalized_path = ?",
+                (normalized,),
+            )
+            return True
+
     def bind_save_payload(self, path: str | Path, digest: str, *, previous_digest: str | None) -> None:
         """Record only bytes written by this process, retaining the previous backup identity."""
         normalized = str(Path(path).absolute())
@@ -457,6 +541,10 @@ class PredictionAuthorityStore:
                    VALUES (?, ?, ?) ON CONFLICT(normalized_path) DO UPDATE SET
                    current_digest=excluded.current_digest, backup_digest=excluded.backup_digest""",
                 (normalized, digest, previous_digest),
+            )
+            connection.execute(
+                "DELETE FROM authority_pending_save_payloads WHERE normalized_path = ?",
+                (normalized,),
             )
 
     def bind_save_path(self, reference: AuthorityReference, path: str | Path) -> None:

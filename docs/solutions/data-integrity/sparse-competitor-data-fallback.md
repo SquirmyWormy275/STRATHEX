@@ -78,5 +78,5 @@ Separating these two concerns — "is this competitor eligible" vs. "what do we 
 
 ## Related Issues
 - [wiki/Data-Model.md](../../../wiki/Data-Model.md) — data requirements, judge-facing
-- [woodchopping/predictions/baseline.py](../../../woodchopping/predictions/baseline.py) — `get_competitor_historical_times_flexible()` and `get_event_baseline_flexible()`
+- `woodchopping/predictions/baseline.py` (retired and removed) — historical `get_competitor_historical_times_flexible()` and `get_event_baseline_flexible()`
 - [woodchopping/ui/competitor_ui.py](../../../woodchopping/ui/competitor_ui.py) — eligibility UI

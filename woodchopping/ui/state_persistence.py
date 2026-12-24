@@ -122,21 +122,38 @@ def _save_store(authority_store):
     return store
 
 
+def _matches_pending_digest(authority_store: Any, path: Path, observed_digest: str, current_digest: str | None) -> bool:
+    """Return True when ``observed_digest`` was pre-authorized for this exact transition."""
+    if not hasattr(authority_store, "pending_save_payload_digest"):
+        return False
+    pending_digest, expected_current = authority_store.pending_save_payload_digest(path)
+    return pending_digest is not None and pending_digest == observed_digest and expected_current == current_digest
+
+
 def _atomic_write_json(payload: Any, filename: str, validator: JsonValidator, *, authority_store: Any) -> None:
     path = Path(filename).absolute()
     current_digest, _ = authority_store.save_payload_digests(path)
     previous = None
     if path.exists():
         previous = read_bounded_file(path, MAX_SAVE_BYTES)
-        if current_digest is None or hashlib.sha256(previous).hexdigest() != current_digest:
-            raise ValueError(_UNTRUSTED_SAVE_MESSAGE)
+        previous_digest = hashlib.sha256(previous).hexdigest()
+        if current_digest is None or previous_digest != current_digest:
+            if _matches_pending_digest(authority_store, path, previous_digest, current_digest):
+                validator(json.loads(previous.decode("utf-8")))
+                if not authority_store.commit_pending_save_payload(path, previous_digest):
+                    raise ValueError(_UNTRUSTED_SAVE_MESSAGE)
+                current_digest = previous_digest
+            else:
+                raise ValueError(_UNTRUSTED_SAVE_MESSAGE)
     elif current_digest is not None:
         raise ValueError(_UNTRUSTED_SAVE_MESSAGE)
     path.parent.mkdir(parents=True, exist_ok=True)
     text = json.dumps(payload, indent=2, ensure_ascii=False, default=_json_default)
-    if len(text.encode("utf-8")) > MAX_SAVE_BYTES:
+    encoded = text.encode("utf-8")
+    if len(encoded) > MAX_SAVE_BYTES:
         raise ValueError("Competition save exceeds its byte budget")
     validator(json.loads(text))
+    new_digest = hashlib.sha256(encoded).hexdigest()
     temp_path = _write_temp_file(path.parent, path.name + ".", text)
     try:
         if previous is not None:
@@ -146,11 +163,18 @@ def _atomic_write_json(payload: Any, filename: str, validator: JsonValidator, *,
                 os.replace(backup_temp, _backup_path(path))
             finally:
                 backup_temp.unlink(missing_ok=True)
-        os.replace(temp_path, path)
+        # Pre-authorize the validated digest before replacing the live file so a
+        # crash between os.replace() and bind_save_payload() can recover cleanly.
+        if hasattr(authority_store, "prepare_save_payload"):
+            authority_store.prepare_save_payload(path, new_digest, previous_digest=current_digest)
+        try:
+            os.replace(temp_path, path)
+        except Exception:
+            if hasattr(authority_store, "clear_pending_save_payload"):
+                authority_store.clear_pending_save_payload(path, pending_digest=new_digest)
+            raise
         _fsync_directory(path.parent)
-        authority_store.bind_save_payload(
-            path, hashlib.sha256(text.encode("utf-8")).hexdigest(), previous_digest=current_digest
-        )
+        authority_store.bind_save_payload(path, new_digest, previous_digest=current_digest)
     finally:
         temp_path.unlink(missing_ok=True)
 
@@ -161,11 +185,21 @@ def _load_with_recovery(filename: str, validator: JsonValidator, *, authority_st
     if not path.exists() and _backup_path(path).exists():
         raise ValueError(_UNTRUSTED_SAVE_MESSAGE)
     raw = read_bounded_file(path, MAX_SAVE_BYTES)
-    if current_digest is None or hashlib.sha256(raw).hexdigest() != current_digest:
-        raise ValueError(_UNTRUSTED_SAVE_MESSAGE)
+    raw_digest = hashlib.sha256(raw).hexdigest()
+    recovering_pending = False
+    if current_digest is None or raw_digest != current_digest:
+        if _matches_pending_digest(authority_store, path, raw_digest, current_digest):
+            recovering_pending = True
+        else:
+            raise ValueError(_UNTRUSTED_SAVE_MESSAGE)
     # Parse the authenticated bytes themselves; no second path-based read occurs.
     payload = json.loads(raw.decode("utf-8"))
     validator(payload)
+    if recovering_pending:
+        if not authority_store.commit_pending_save_payload(path, raw_digest):
+            raise ValueError(_UNTRUSTED_SAVE_MESSAGE)
+    elif hasattr(authority_store, "clear_pending_save_payload"):
+        authority_store.clear_pending_save_payload(path)
     return payload
 
 
@@ -608,22 +642,3 @@ def auto_save_multi_event(
         "saves/multi_tournament_state.json",
         authority_store=authority_store,
     )
-
-
-def install_persistence_guards() -> None:
-    """Replace legacy direct-write functions without altering their call sites."""
-    tournament_ui = importlib.import_module("woodchopping.ui.tournament_ui")
-    multi_event_ui = importlib.import_module("woodchopping.ui.multi_event_ui")
-
-    if getattr(tournament_ui, "_atomic_state_persistence_installed", False):
-        return
-
-    tournament_ui.save_tournament_state = save_tournament_state
-    tournament_ui.load_tournament_state = load_tournament_state
-    tournament_ui.auto_save_state = auto_save_state
-    tournament_ui._atomic_state_persistence_installed = True
-
-    multi_event_ui.save_multi_event_tournament = save_multi_event_tournament
-    multi_event_ui.load_multi_event_tournament = load_multi_event_tournament
-    multi_event_ui.auto_save_multi_event = auto_save_multi_event
-    multi_event_ui._atomic_state_persistence_installed = True

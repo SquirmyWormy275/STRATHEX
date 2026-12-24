@@ -530,6 +530,33 @@ def _workbook_name_mapping(workbook):
     return {str(name).strip().lower(): str(identity).strip() for name, identity in zip(names, frame["CompetitorID"])}
 
 
+def _normalize_result_header(header: str) -> str:
+    """Normalize supported Results-sheet header aliases to canonical record keys."""
+    raw = str(header).strip()
+    lower = raw.lower()
+    if lower == "competitorid" or ("competitor" in lower and "id" in lower):
+        return "CompetitorID"
+    if lower == "event" or "event" in lower:
+        return "Event"
+    if lower == "time (seconds)" or ("time" in lower and "date" not in lower):
+        return "Time (seconds)"
+    if lower == "size (mm)" or "diameter" in lower or ("size" in lower and "mm" in lower):
+        return "Size (mm)"
+    if lower == "species code" or "species" in lower:
+        return "Species Code"
+    if lower in {"date", "date (optional)"} or "date" in lower:
+        return "Date"
+    if lower == "quality":
+        return "Quality"
+    if lower in {"heatid", "heat id"}:
+        return "HeatID"
+    if lower == "round":
+        return "Round"
+    if lower in {"finishposition", "finish position"}:
+        return "FinishPosition"
+    return raw
+
+
 def append_results_to_excel(
     heat_assignment_df, wood_selection, round_object=None, tournament_state=None, event_name=None
 ):
@@ -765,8 +792,19 @@ def append_results_to_excel(
     for name, time_val in times_collected.items():
         competitor_id = name_to_id[str(name).strip().lower()]
 
-        # Include Quality and HeatID columns
-        rows_to_write.append([competitor_id, event_code, time_val, size_mm, species, quality, heat_id, timestamp])
+        rows_to_write.append(
+            {
+                "CompetitorID": competitor_id,
+                "Event": event_code,
+                "Time (seconds)": time_val,
+                "Size (mm)": size_mm,
+                "Species Code": species,
+                "Quality": quality,
+                "HeatID": heat_id,
+                "Date": timestamp,
+                "Round": round_name or "",
+            }
+        )
 
         # Store in round_object if using tournament system
         if round_object is not None:
@@ -792,24 +830,33 @@ def append_results_to_excel(
 
         ws = detect_results_sheet(wb)
 
+        canonical_headers = [
+            "CompetitorID",
+            "Event",
+            "Time (seconds)",
+            "Size (mm)",
+            "Species Code",
+            "Quality",
+            "HeatID",
+            "Date",
+        ]
         # Ensure header exists with Excel column names
         if ws.max_row == 0:
-            ws.append(
-                [
-                    "CompetitorID",
-                    "Event",
-                    "Time (seconds)",
-                    "Size (mm)",
-                    "Species Code",
-                    "Quality",
-                    "HeatID",
-                    "Date",
-                ]
-            )
+            ws.append(canonical_headers)
+            headers = canonical_headers
+        else:
+            headers = [str(cell.value).strip() if cell.value is not None else "" for cell in ws[1]]
+            if not any(headers):
+                headers = canonical_headers
 
-        # Append rows
-        for r in rows_to_write:
-            append_literal_row(ws, r)
+        # Write values aligned by normalized header name so legacy schemas with extra,
+        # reordered, or aliased columns (e.g., Time, Diameter (mm), Date (optional), Round)
+        # never silently drop values or suffer positional mismatch.
+        for record in rows_to_write:
+            append_literal_row(
+                ws,
+                [record.get(_normalize_result_header(col), record.get(col, "")) for col in headers],
+            )
 
         save_workbook(wb, paths.EXCEL_FILE)
         wb.close()

@@ -1,7 +1,7 @@
 # System Status
 
-**Current target:** competition-scoped STRATHMARK V2/V3 selection in STRATHEX
-**Status date:** 2026-10-02
+**Current target:** competition-scoped STRATHMARK V2/V3 selection in STRATHEX 7.4.6
+**Status date:** 2026-10-19
 
 ## Implemented
 
@@ -33,8 +33,8 @@
 - Simulation remains local and is not transport-parity with the capped REST simulation endpoint.
 - Undated and same-day results are excluded by the v2 prior-only contract.
 - Wood quality and same-tournament times do not change v2 numerics.
-- Legacy local XGBoost/LLM modules are compatibility/history code, not live prediction authority.
-- V3 production mode is unavailable in this STRATHEX release. Even a service-level `production_ready` result is displayed as readiness evidence and bound to rehearsal mode; a separate explicit cutover release is required.
+- Retired legacy local XGBoost/LLM predictor modules (`woodchopping/predictions/`) have been removed; championship historical normalization lives in `woodchopping/data/history_normalization.py`, and all live handicap predictions come from STRATHMARK.
+- V3 authenticated V7 production mode remains unavailable in this STRATHEX release (only V2 production, local Linux V3 competition mode, and V3 rehearsal are permitted); a separate explicit cutover release is required for full Windows/V7 production qualification.
 
 ## Verification and remaining qualification
 

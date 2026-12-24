@@ -104,5 +104,5 @@ The conditional block is the key structural element. When the system *is* using 
 ## Related
 - [docs/PROMPT_CHANGELOG.md](../../PROMPT_CHANGELOG.md) — version history of prompt updates
 - [docs/PROMPT_ENGINEERING_GUIDELINES.md](../../PROMPT_ENGINEERING_GUIDELINES.md) — broader prompt patterns, principles, pitfalls
-- [woodchopping/predictions/ai_predictor.py](../../../woodchopping/predictions/ai_predictor.py) — the time-prediction prompt site
+- `woodchopping/predictions/ai_predictor.py` (retired and removed) — the historical time-prediction prompt site
 - [woodchopping/simulation/fairness.py](../../../woodchopping/simulation/fairness.py) — the fairness and championship-commentary prompt sites

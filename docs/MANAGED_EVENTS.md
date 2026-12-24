@@ -1,6 +1,6 @@
 # Shared managed events
 
-STRATHEX 7.4.3 preserves the retro terminal application and its existing V2/V3,
+STRATHEX 7.4.6 preserves the retro terminal application and its existing V2/V3,
 workbook, result and recovery contracts. New delegated sessions are explicit:
 their state belongs to the shared component. No existing save or workbook is
 automatically converted. The first managed profile is synthetic individual

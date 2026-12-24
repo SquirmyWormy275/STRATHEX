@@ -1031,19 +1031,20 @@ def save_tournament_state(
     filename: str = "saves/tournament_state.json",
     *,
     authority_store: Any = None,
-) -> None:
+) -> bool:
     """Save tournament state through the canonical crash-safe persistence layer.
 
     Args:
         tournament_state: Tournament state to save
         filename: Output filename
         authority_store: Optional canonical prediction-authority store
+
+    Returns:
+        bool: True when state was persisted atomically, False otherwise
     """
     from woodchopping.ui import state_persistence
 
-    # Preserve the legacy UI return contract (None); the canonical layer owns
-    # success reporting, atomic writes, validation, and DataFrame conversion.
-    state_persistence.save_tournament_state(
+    return state_persistence.save_tournament_state(
         tournament_state,
         filename,
         authority_store=authority_store,
@@ -1072,13 +1073,13 @@ def load_tournament_state(
     )
 
 
-def auto_save_state(tournament_state: Dict, *, authority_store: Any = None) -> None:
+def auto_save_state(tournament_state: Dict, *, authority_store: Any = None) -> bool:
     """Auto-save tournament state after significant actions.
 
     Args:
         tournament_state: Tournament state to save
     """
-    save_tournament_state(
+    return save_tournament_state(
         tournament_state,
         "saves/tournament_state.json",
         authority_store=authority_store,

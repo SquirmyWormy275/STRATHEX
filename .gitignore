@@ -64,6 +64,9 @@ htmlcov/
 # Runtime tournament state (session-specific)
 tournament_state.json
 
+# Runtime working copy restored from woodchopping_clean.xlsx when needed
+/woodchopping.xlsx
+
 # Portable development and release rehearsal artifacts
 .venv*/
 .tmp/

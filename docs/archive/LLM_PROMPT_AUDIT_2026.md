@@ -23,7 +23,7 @@ However, **your LLM prompts haven't been updated to reflect these advances**. Th
 
 ## Prompt 1: Time Prediction Prompt
 
-**Location**: [woodchopping/predictions/ai_predictor.py:168-336](../../woodchopping/predictions/ai_predictor.py#L168-L336)
+**Location**: `woodchopping/predictions/ai_predictor.py:168-336` (retired and removed)
 **Purpose**: Predicts competitor cutting times with wood quality adjustments
 **Model**: `qwen2.5:32b` (32 billion parameters)
 **Token Limit**: 50 tokens (fast single-number predictions)

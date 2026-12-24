@@ -12,17 +12,6 @@ from datetime import datetime
 
 import pandas as pd
 
-# Fix Windows console encoding for Unicode characters
-if sys.platform == "win32":
-    try:
-        import subprocess
-
-        subprocess.run(["chcp", "65001"], capture_output=True, shell=True)
-        if hasattr(sys.stdout, "reconfigure"):
-            sys.stdout.reconfigure(encoding="utf-8")
-    except Exception:
-        pass  # If it fails, we'll fallback to ASCII banner
-
 # Import functions from modular woodchopping package
 # Keep explanation system (educational tool)
 import explanation_system_functions as explain
@@ -133,81 +122,12 @@ from woodchopping.ui.workflow_integrity import (
     require_approved_marks,
 )
 
-# Sanitize every UI output path, including redirected output and error messages.
-install_terminal_output(force=True, include_stderr=True)
-
-# STRATHEX Banner
-try:
-    print("╔" + "═" * 68 + "╗")
-    print("║" + " " * 68 + "║")
-    print("║" + "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━".center(68) + "║")
-    print("║" + "S T R A T H E X".center(68) + "║")
-    print("║" + "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━".center(68) + "║")
-    print("║" + " " * 68 + "║")
-    print("║" + f"WOODCHOPPING HANDICAP CALCULATOR v{STRATHEX_VERSION}".center(68) + "║")
-    print("║" + "Professional Competition System".center(68) + "║")
-    print("║" + " " * 68 + "║")
-    print("╚" + "═" * 68 + "╝")
-except UnicodeEncodeError:
-    # Fallback to ASCII banner if Unicode fails
-    print(f"""
-======================================================================
-
-           STRATHEX - WOODCHOPPING HANDICAP CALCULATOR v{STRATHEX_VERSION}
-                   Professional Competition System
-
-======================================================================
-""")
-time.sleep(0.8)
-# Load Competitor Data from Excel  full roster)
-"""Read the xlsx file containing data.
-Sheet "competitors" contains competitor data
-Sheet "wood" contains wood species data"""
-try:
-    comp_df = load_competitors_df()
-except Exception as e:
-    print(f"Error loading roster from Excel: {e}")
-    comp_df = pd.DataFrame(columns=["competitor_name", "competitor_country"])
-
-# Initialize STRATHMARK ResultStore and migrate historical Excel data (idempotent)
-try:
-    from woodchopping.data.store_registry import set_store as _set_store
-    from woodchopping.strathmark_adapter import create_result_store as _create_store
-    from woodchopping.strathmark_adapter import migrate_excel_to_store as _migrate
-
-    _result_store = _create_store()
-    _set_store(_result_store)
-    _results_for_migration = load_results_df()
-    _migrated_count = _migrate(_results_for_migration, _result_store)
-    if _migrated_count > 0:
-        print(f"  STRATHMARK: migrated {_migrated_count} historical results to persistent store.")
-    del _results_for_migration, _migrated_count, _migrate
-except Exception as _store_err:
-    print(f"  Note: STRATHMARK store unavailable ({_store_err}). Predictions will use Excel only.")
-
-try:
-    _strathmark_transport = _resolve_transport()
-except ValueError as _transport_err:
-    print(f"  [WARN] Invalid STRATHMARK transport configuration: {_transport_err}")
-else:
-    if _strathmark_transport == "http":
-        try:
-            _strathmark_endpoint = _describe_api_endpoint()
-        except ValueError as _endpoint_err:
-            print(f"  [WARN] Invalid STRATHMARK API configuration: {_endpoint_err}")
-        else:
-            print(f"  STRATHMARK v2 transport: HTTP ({_strathmark_endpoint})")
-    else:
-        print("  STRATHMARK v2 transport: direct Python (offline-capable)")
-
-# Wood Selection Dictionary - initialize with all expected keys
+# Module-level state initialized to empty defaults so importing MainProgramV5_2
+# never opens operator files, sleeps, or starts the interactive menu loop.
+comp_df = pd.DataFrame(columns=["competitor_name", "competitor_country"])
 wood_selection = {"species": None, "size_mm": None, "quality": None, "event": None}
-
-# Heat assignment state (competitors selected for current heat) - LEGACY for backward compatibility
 heat_assignment_df = pd.DataFrame()
 heat_assignment_names = []
-
-# Tournament State - NEW multi-round tournament system
 tournament_state = {
     "event_name": None,  # e.g., "SB Championship 2025"
     "num_stands": None,  # e.g., 8 (number of available chopping stands)
@@ -222,8 +142,6 @@ tournament_state = {
     "payout_config": None,  # Payout configuration dict (NEW V5.0)
     "prediction_as_of": None,  # Exclusive STRATHMARK evidence cutoff
 }
-
-# Multi-Event Tournament State - NEW for V5.0
 multi_event_tournament_state = {
     "tournament_name": None,  # e.g., "Spring Open 2026"
     "date": None,  # Tournament date
@@ -233,33 +151,122 @@ multi_event_tournament_state = {
     "schedule": [],  # Complete day schedule across all events
     "results": [],  # Final results across all events
 }
+_prediction_authority_store = None
+_v3_engine_adapter = None
+_v3_configuration_error = None
+_prediction_engine_router = None
 
-# One local SQLite authority store owns engine selection and lock state. JSON
-# saves contain only the immutable reference produced by this store.
-_prediction_authority_store = PredictionAuthorityStore(
-    os.getenv("STRATHEX_PREDICTION_AUTHORITY_DB", "saves/prediction_authority.db")
-)
-configure_prediction_authority_store(_prediction_authority_store)
 
-try:
-    from woodchopping.strathmark_v3_client import (
-        V3RuntimeConfigurationError,
-        build_v3_runtime,
-    )
-except ImportError:
-    # Selection readiness explains the exact configuration problem. Keeping the
-    # adapter absent makes a selected V3 scope fail closed, never fall back.
-    _v3_engine_adapter = None
-    _v3_configuration_error = "The V3 adapter could not be imported."
-else:
+def _initialize_runtime() -> None:
+    """Configure terminal output, load operator data, and initialize stores."""
+    global comp_df
+    global _prediction_authority_store
+    global _v3_engine_adapter
+    global _v3_configuration_error
+    global _prediction_engine_router
+
+    # Fix Windows console encoding for Unicode characters
+    if sys.platform == "win32":
+        try:
+            import subprocess
+
+            subprocess.run(["chcp", "65001"], capture_output=True, shell=True)
+            if hasattr(sys.stdout, "reconfigure"):
+                sys.stdout.reconfigure(encoding="utf-8")
+        except Exception:
+            pass  # If it fails, we'll fallback to ASCII banner
+
+    # Sanitize every UI output path, including redirected output and error messages.
+    install_terminal_output(force=True, include_stderr=True)
+
+    # STRATHEX Banner
     try:
-        _v3_engine_adapter = build_v3_runtime()
-        _v3_configuration_error = None
-    except V3RuntimeConfigurationError as error:
-        _v3_engine_adapter = None
-        _v3_configuration_error = str(error)
+        print("╔" + "═" * 68 + "╗")
+        print("║" + " " * 68 + "║")
+        print("║" + "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━".center(68) + "║")
+        print("║" + "S T R A T H E X".center(68) + "║")
+        print("║" + "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━".center(68) + "║")
+        print("║" + " " * 68 + "║")
+        print("║" + f"WOODCHOPPING HANDICAP CALCULATOR v{STRATHEX_VERSION}".center(68) + "║")
+        print("║" + "Professional Competition System".center(68) + "║")
+        print("║" + " " * 68 + "║")
+        print("╚" + "═" * 68 + "╝")
+    except UnicodeEncodeError:
+        # Fallback to ASCII banner if Unicode fails
+        print(f"""
+======================================================================
 
-_prediction_engine_router = build_engine_router(v3_adapter=_v3_engine_adapter)
+           STRATHEX - WOODCHOPPING HANDICAP CALCULATOR v{STRATHEX_VERSION}
+                   Professional Competition System
+
+======================================================================
+""")
+    time.sleep(0.8)
+
+    # Load Competitor Data from Excel (full roster)
+    try:
+        comp_df = load_competitors_df()
+    except Exception as e:
+        print(f"Error loading roster from Excel: {e}")
+        comp_df = pd.DataFrame(columns=["competitor_name", "competitor_country"])
+
+    # Initialize STRATHMARK ResultStore and migrate historical Excel data (idempotent)
+    try:
+        from woodchopping.data.store_registry import set_store as _set_store
+        from woodchopping.strathmark_adapter import create_result_store as _create_store
+        from woodchopping.strathmark_adapter import migrate_excel_to_store as _migrate
+
+        _result_store = _create_store()
+        _set_store(_result_store)
+        _results_for_migration = load_results_df()
+        _migrated_count = _migrate(_results_for_migration, _result_store)
+        if _migrated_count > 0:
+            print(f"  STRATHMARK: migrated {_migrated_count} historical results to persistent store.")
+        del _results_for_migration, _migrated_count, _migrate
+    except Exception as _store_err:
+        print(f"  Note: STRATHMARK store unavailable ({_store_err}). Predictions will use Excel only.")
+
+    try:
+        _strathmark_transport = _resolve_transport()
+    except ValueError as _transport_err:
+        print(f"  [WARN] Invalid STRATHMARK transport configuration: {_transport_err}")
+    else:
+        if _strathmark_transport == "http":
+            try:
+                _strathmark_endpoint = _describe_api_endpoint()
+            except ValueError as _endpoint_err:
+                print(f"  [WARN] Invalid STRATHMARK API configuration: {_endpoint_err}")
+            else:
+                print(f"  STRATHMARK v2 transport: HTTP ({_strathmark_endpoint})")
+        else:
+            print("  STRATHMARK v2 transport: direct Python (offline-capable)")
+
+    # One local SQLite authority store owns engine selection and lock state. JSON
+    # saves contain only the immutable reference produced by this store.
+    _prediction_authority_store = PredictionAuthorityStore(
+        os.getenv("STRATHEX_PREDICTION_AUTHORITY_DB", "saves/prediction_authority.db")
+    )
+    configure_prediction_authority_store(_prediction_authority_store)
+
+    try:
+        from woodchopping.strathmark_v3_client import (
+            V3RuntimeConfigurationError,
+            build_v3_runtime,
+        )
+    except ImportError:
+        # Selection readiness explains the exact configuration problem. Keeping the
+        # adapter absent makes a selected V3 scope fail closed, never fall back.
+        _v3_engine_adapter = None
+        _v3_configuration_error = "The V3 adapter could not be imported."
+    else:
+        try:
+            _v3_engine_adapter = build_v3_runtime()
+            _v3_configuration_error = None
+        except V3RuntimeConfigurationError as error:
+            _v3_engine_adapter = None
+            _v3_configuration_error = str(error)
+
+    _prediction_engine_router = build_engine_router(v3_adapter=_v3_engine_adapter)
 
 
 def _v3_readiness_provider():
@@ -2307,148 +2314,160 @@ def championship_simulator_menu():
 Top level: Choose between single event or multi-event tournament
 Second level: Detailed menus for each mode
 """
-while True:
-    print("\n" + "╔" + "═" * 68 + "╗")
-    print("║" + " " * 19 + "◆ STRATHEX MAIN MENU ◆" + " " * 27 + "║")
-    print("╚" + "═" * 68 + "╝")
-    print("\nMODE SELECTION:")
-    print("  1. Design an Event (Single Event)")
-    print("  2. Design a Tournament (Multiple Events)")
-    print("  Choose STRATHMARK V2 or V3 when creating the event or tournament.")
-    print("\nANALYTICS:")
-    print("  3. Championship Race Simulator (Fun Predictions)")
-    print("  4. View Competitor Dashboard (Performance Analytics)")
-    print("\nPERSONNEL & ROSTER:")
-    print("  5. Add/Edit/Remove Competitors from Master Roster")
-    print("\nLOAD PREVIOUS WORK:")
-    print("  6. Load Previous Event/Tournament")
-    print("  7. Reload Roster from Excel")
-    print("\nSYSTEM:")
-    print("  8. How Does This System Work? (Explanation System)")
-    print("  9. Exit")
-    print("=" * 70)
 
-    menu_choice = input("\nEnter your choice (1-9): ").strip()
 
-    if menu_choice == "1":
-        # Design an Event (Single Event Mode)
-        single_event_menu()
+def main() -> None:
+    """Initialize operator runtime state and enter the interactive main menu."""
+    global comp_df
 
-    elif menu_choice == "2":
-        # Design a Tournament (Multiple Events Mode)
-        multi_event_tournament_menu()
+    _initialize_runtime()
 
-    elif menu_choice == "3":
-        # Championship Race Simulator
-        championship_simulator_menu()
-
-    elif menu_choice == "4":
-        # View Competitor Dashboard (Performance Analytics)
-        from woodchopping.ui.competitor_dashboard import display_competitor_dashboard
-
-        display_competitor_dashboard()
-
-    elif menu_choice == "5":
-        # Personnel management menu
-        comp_df = personnel_management_menu(comp_df)
-
-    elif menu_choice == "6":
-        # Load Previous Event/Tournament
-        print("\n" + "=" * 70)
-        print("  LOAD PREVIOUS WORK")
+    while True:
+        print("\n" + "╔" + "═" * 68 + "╗")
+        print("║" + " " * 19 + "◆ STRATHEX MAIN MENU ◆" + " " * 27 + "║")
+        print("╚" + "═" * 68 + "╝")
+        print("\nMODE SELECTION:")
+        print("  1. Design an Event (Single Event)")
+        print("  2. Design a Tournament (Multiple Events)")
+        print("  Choose STRATHMARK V2 or V3 when creating the event or tournament.")
+        print("\nANALYTICS:")
+        print("  3. Championship Race Simulator (Fun Predictions)")
+        print("  4. View Competitor Dashboard (Performance Analytics)")
+        print("\nPERSONNEL & ROSTER:")
+        print("  5. Add/Edit/Remove Competitors from Master Roster")
+        print("\nLOAD PREVIOUS WORK:")
+        print("  6. Load Previous Event/Tournament")
+        print("  7. Reload Roster from Excel")
+        print("\nSYSTEM:")
+        print("  8. How Does This System Work? (Explanation System)")
+        print("  9. Exit")
         print("=" * 70)
-        print("\n1. Load Single Event State")
-        print("2. Load Multi-Event Tournament State")
-        print("3. Cancel")
 
-        load_choice = input("\nEnter your choice (1-3): ").strip()
+        menu_choice = input("\nEnter your choice (1-9): ").strip()
 
-        if load_choice == "1":
-            # Load single event
-            loaded_state = load_tournament_state(
-                "saves/tournament_state.json",
-                authority_store=_prediction_authority_store,
-            )
-            if loaded_state:
-                prompt_loaded_prediction_authority(
-                    loaded_state,
-                    authority_store=_prediction_authority_store,
-                    actor=_judge_actor(),
-                    readiness_provider=_v3_readiness_provider,
-                )
-                tournament_state.update(loaded_state)
-                print("\n[OK] Single event state loaded successfully")
-                input("\nPress Enter to return to menu...")
-        elif load_choice == "2":
-            # Load multi-event tournament
-            filename = input("\nEnter filename (default: saves/multi_tournament_state.json): ").strip()
-            if not filename:
-                filename = "saves/multi_tournament_state.json"
+        if menu_choice == "1":
+            # Design an Event (Single Event Mode)
+            single_event_menu()
 
-            loaded_multi_state = load_multi_event_tournament(
-                filename,
-                authority_store=_prediction_authority_store,
-            )
-            if loaded_multi_state:
-                prompt_loaded_prediction_authority(
-                    loaded_multi_state,
-                    authority_store=_prediction_authority_store,
-                    actor=_judge_actor(),
-                    readiness_provider=_v3_readiness_provider,
-                )
-                multi_event_tournament_state.update(loaded_multi_state)
-                print("\n[OK] Multi-event tournament state loaded successfully")
-                input("\nPress Enter to return to menu...")
-        else:
-            print("\nLoad cancelled")
+        elif menu_choice == "2":
+            # Design a Tournament (Multiple Events Mode)
+            multi_event_tournament_menu()
 
-    elif menu_choice == "7":
-        # Reload roster from Excel
-        try:
-            comp_df = load_competitors_df()
-            print("\n[OK] Roster reloaded from Excel")
-            input("\nPress Enter to return to menu...")
-        except Exception as e:
-            print(f"\nFailed to reload roster: {e}")
-            input("\nPress Enter to return to menu...")
+        elif menu_choice == "3":
+            # Championship Race Simulator
+            championship_simulator_menu()
 
-    elif menu_choice == "8":
-        # Launch explanation system
-        explain.explanation_menu()
+        elif menu_choice == "4":
+            # View Competitor Dashboard (Performance Analytics)
+            from woodchopping.ui.competitor_dashboard import display_competitor_dashboard
 
-    elif menu_choice == "9" or menu_choice == "":
-        # Exit
-        save_prompt = input("\nSave current work before exiting? (y/n): ").strip().lower()
-        if save_prompt == "y":
+            display_competitor_dashboard()
+
+        elif menu_choice == "5":
+            # Personnel management menu
+            comp_df = personnel_management_menu(comp_df)
+
+        elif menu_choice == "6":
+            # Load Previous Event/Tournament
             print("\n" + "=" * 70)
-            print("  SAVE OPTIONS")
+            print("  LOAD PREVIOUS WORK")
             print("=" * 70)
-            print("\n1. Save Single Event State")
-            print("2. Save Multi-Event Tournament State")
-            print("3. Skip saving")
+            print("\n1. Load Single Event State")
+            print("2. Load Multi-Event Tournament State")
+            print("3. Cancel")
 
-            save_choice = input("\nEnter your choice (1-3): ").strip()
+            load_choice = input("\nEnter your choice (1-3): ").strip()
 
-            if save_choice == "1":
-                save_tournament_state(
-                    tournament_state,
+            if load_choice == "1":
+                # Load single event
+                loaded_state = load_tournament_state(
                     "saves/tournament_state.json",
                     authority_store=_prediction_authority_store,
                 )
-                print("\n[OK] Single event state saved")
-            elif save_choice == "2":
+                if loaded_state:
+                    prompt_loaded_prediction_authority(
+                        loaded_state,
+                        authority_store=_prediction_authority_store,
+                        actor=_judge_actor(),
+                        readiness_provider=_v3_readiness_provider,
+                    )
+                    tournament_state.update(loaded_state)
+                    print("\n[OK] Single event state loaded successfully")
+                    input("\nPress Enter to return to menu...")
+            elif load_choice == "2":
+                # Load multi-event tournament
                 filename = input("\nEnter filename (default: saves/multi_tournament_state.json): ").strip()
                 if not filename:
                     filename = "saves/multi_tournament_state.json"
-                save_multi_event_tournament(
-                    multi_event_tournament_state,
+
+                loaded_multi_state = load_multi_event_tournament(
                     filename,
                     authority_store=_prediction_authority_store,
                 )
+                if loaded_multi_state:
+                    prompt_loaded_prediction_authority(
+                        loaded_multi_state,
+                        authority_store=_prediction_authority_store,
+                        actor=_judge_actor(),
+                        readiness_provider=_v3_readiness_provider,
+                    )
+                    multi_event_tournament_state.update(loaded_multi_state)
+                    print("\n[OK] Multi-event tournament state loaded successfully")
+                    input("\nPress Enter to return to menu...")
+            else:
+                print("\nLoad cancelled")
 
-        print("\nGoodbye!")
-        break
+        elif menu_choice == "7":
+            # Reload roster from Excel
+            try:
+                comp_df = load_competitors_df()
+                print("\n[OK] Roster reloaded from Excel")
+                input("\nPress Enter to return to menu...")
+            except Exception as e:
+                print(f"\nFailed to reload roster: {e}")
+                input("\nPress Enter to return to menu...")
 
-    else:
-        print("Invalid selection. Try again.")
-        input("\nPress Enter to return to menu...")
+        elif menu_choice == "8":
+            # Launch explanation system
+            explain.explanation_menu()
+
+        elif menu_choice == "9" or menu_choice == "":
+            # Exit
+            save_prompt = input("\nSave current work before exiting? (y/n): ").strip().lower()
+            if save_prompt == "y":
+                print("\n" + "=" * 70)
+                print("  SAVE OPTIONS")
+                print("=" * 70)
+                print("\n1. Save Single Event State")
+                print("2. Save Multi-Event Tournament State")
+                print("3. Skip saving")
+
+                save_choice = input("\nEnter your choice (1-3): ").strip()
+
+                if save_choice == "1":
+                    save_tournament_state(
+                        tournament_state,
+                        "saves/tournament_state.json",
+                        authority_store=_prediction_authority_store,
+                    )
+                    print("\n[OK] Single event state saved")
+                elif save_choice == "2":
+                    filename = input("\nEnter filename (default: saves/multi_tournament_state.json): ").strip()
+                    if not filename:
+                        filename = "saves/multi_tournament_state.json"
+                    save_multi_event_tournament(
+                        multi_event_tournament_state,
+                        filename,
+                        authority_store=_prediction_authority_store,
+                    )
+
+            print("\nGoodbye!")
+            break
+
+        else:
+            print("Invalid selection. Try again.")
+            input("\nPress Enter to return to menu...")
+
+
+if __name__ == "__main__":
+    main()
