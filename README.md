@@ -5,7 +5,7 @@ woodchopping competitions under Australian Axemen's Association (AAA) handicap
 rules. It handles competitor rosters, wood setup, handicap and championship
 heats, brackets, multi-event tournament days, crash-safe JSON saves, and
 canonical Excel result exports, while delegating cutting-time predictions and
-handicap mark optimization to [STRATHMARK](https://github.com/SquirmyWormy275/STRATHMARK).
+handicap mark optimization to [STRATHMARK](https://github.com/akaper275/STRATHMARK).
 
 ## Ecosystem
 
@@ -17,10 +17,10 @@ flowchart LR
     strathex -. optional shared event handoff .-> strathmark
 ```
 
-- **[STRATHMARK](https://github.com/SquirmyWormy275/STRATHMARK)** — Statistical & ML prediction engine (`V2` baseline and `V3` Formula + ML candidate) with complete-field mark optimization.
+- **[STRATHMARK](https://github.com/akaper275/STRATHMARK)** — Statistical & ML prediction engine (`V2` baseline and `V3` Formula + ML candidate) with complete-field mark optimization.
 - **STRATHEX** (this repository) — Offline judge-facing terminal CLI for event setup, mark review, bracket/heat management, and canonical Excel recording.
-- **[Missoula-Pro-Am-Manager](https://github.com/SquirmyWormy275/Missoula-Pro-Am-Manager)** — Flask + PostgreSQL tournament web application powered by STRATHMARK.
-- **[BMIS-365-Fall-2025-Project](https://github.com/SquirmyWormy275/BMIS-365-Fall-2025-Project)** — Archived Fall 2025 academic project where the system originated.
+- **[Missoula-Pro-Am-Manager](https://github.com/akaper275/Missoula-Pro-Am-Manager)** — Flask + PostgreSQL tournament web application powered by STRATHMARK.
+- **[BMIS-365-Fall-2025-Project](https://github.com/akaper275/BMIS-365-Fall-2025-Project)** — Archived Fall 2025 academic project where the system originated.
 
 An explicit optional [shared event mode](docs/MANAGED_EVENTS.md) can also launch
 the standalone STRATHMARK operations CLI or authenticated workspace against a
@@ -109,7 +109,7 @@ blocked.
 
 ## Accuracy Preview
 
-The [separate preview program](https://github.com/SquirmyWormy275/STRATHMARK/wiki/Accuracy-Preview)
+The [separate preview program](https://github.com/akaper275/STRATHMARK/wiki/Accuracy-Preview)
 is implemented and runnable. Its calibration candidate reduced historical
 average error from 23.12 to 22.47 seconds (a 2.81% gain), which misses the 5%
 qualification target and lacks independent prospective validation. It is **not
@@ -118,7 +118,7 @@ V2/V3 selector.
 
 ## Documentation & Links
 
-- [Wiki](https://github.com/SquirmyWormy275/STRATHEX/wiki) — operator guides and explanations.
+- [Wiki](https://github.com/akaper275/STRATHEX/wiki) — operator guides and explanations.
 - [FAQ](wiki/FAQ.md) — common questions about engines, data, and marks.
 - [Documentation Index](docs/INDEX.md) — architecture, project structure, and release notes.
 - [Current Runtime Contract](docs/CURRENT_RUNTIME_CONTRACT.md) — normative V2/V3 integration rules.

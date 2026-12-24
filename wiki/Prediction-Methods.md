@@ -40,7 +40,7 @@ an experimental model has been promoted.
 The STRATHEX-side baseline/XGBoost/Ollama selector and QAA interpolation are retired
 from live v7 prediction. Old reports remain as dated records.
 
-[Accuracy Preview](https://github.com/SquirmyWormy275/STRATHMARK/wiki/Accuracy-Preview)
+[Accuracy Preview](https://github.com/akaper275/STRATHMARK/wiki/Accuracy-Preview)
 is implemented separately. Its candidate is not enabled in competition predictions.
-For numerical details, read [V2](https://github.com/SquirmyWormy275/STRATHMARK/wiki/Prediction-Engine-V2)
-or [V3](https://github.com/SquirmyWormy275/STRATHMARK/wiki/Prediction-Engine-V3).
+For numerical details, read [V2](https://github.com/akaper275/STRATHMARK/wiki/Prediction-Engine-V2)
+or [V3](https://github.com/akaper275/STRATHMARK/wiki/Prediction-Engine-V3).

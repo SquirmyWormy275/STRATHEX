@@ -1,7 +1,7 @@
 # Start your first event
 
 Use this guide for a V2 event. If you want Linux V3, complete the separate
-[Linux V3 setup](https://github.com/SquirmyWormy275/STRATHEX/blob/main/docs/V3_LINUX_COMPETITION.md)
+[Linux V3 setup](https://github.com/akaper275/STRATHEX/blob/main/docs/V3_LINUX_COMPETITION.md)
 first, then follow the [V3 workflow](Tournament-Workflow).
 
 ## 1. Install STRATHEX
@@ -9,7 +9,7 @@ first, then follow the [V3 workflow](Tournament-Workflow).
 You need Python 3.13 and Git. Download this repository:
 
 ```bash
-git clone https://github.com/SquirmyWormy275/STRATHEX.git
+git clone https://github.com/akaper275/STRATHEX.git
 cd STRATHEX
 ```
 

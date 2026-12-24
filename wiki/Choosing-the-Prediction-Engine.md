@@ -22,7 +22,7 @@ V2 is the established local engine on Linux and Windows. New full Linux V3 profi
 use STRATHMARK 3.0.0rc14 with STRATHEX 7.4.6, a trained model, signing key and
 independent backups. Installing this package pair does not configure or activate
 a local profile. Use the
-[Linux setup guide](https://github.com/SquirmyWormy275/STRATHEX/blob/main/docs/V3_LINUX_COMPETITION.md).
+[Linux setup guide](https://github.com/akaper275/STRATHEX/blob/main/docs/V3_LINUX_COMPETITION.md).
 Native Windows compatibility tests do not grant Windows V7 production eligibility;
 its CNG qualification remains separate.
 
@@ -56,5 +56,5 @@ scope still requires its original recorded identity. Resume the original profile
 of replacing its runtime, switching engines or creating a new key. See
 [Recovery](Backups-and-Recovery).
 
-[Accuracy Preview](https://github.com/SquirmyWormy275/STRATHMARK/wiki/Accuracy-Preview)
+[Accuracy Preview](https://github.com/akaper275/STRATHMARK/wiki/Accuracy-Preview)
 is a separate program. It does not replace either competition engine.

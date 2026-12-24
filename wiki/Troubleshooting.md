@@ -82,7 +82,7 @@ transport. A deliberate V2 transport change must preserve the reviewed contract
 and evidence cutoff; it does not change the competition's selected engine.
 
 For the local API setup, use
-[STRATHMARK's API guide](https://github.com/SquirmyWormy275/STRATHMARK/wiki/REST-API).
+[STRATHMARK's API guide](https://github.com/akaper275/STRATHMARK/wiki/REST-API).
 The public V2 calculation route is stateless and has no client authentication; keep it on loopback behind the certificate-authenticated TLS endpoint.
 
 ## Migration or test failures

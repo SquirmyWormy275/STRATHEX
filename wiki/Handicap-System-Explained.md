@@ -27,7 +27,7 @@ Adding the same constant to every mark preserves relative waiting times. Changin
 the competitors changes the field and requires recalculation and rebasing.
 
 Do not copy one heat's displayed mark straight into a different final.
-The shared [handicap reference](https://github.com/SquirmyWormy275/STRATHMARK/wiki/Handicap-Mark-Math)
+The shared [handicap reference](https://github.com/akaper275/STRATHMARK/wiki/Handicap-Mark-Math)
 has more worked examples, book-mark conversion and the role of officials.
 
 ## V2 and V3 evidence differ

@@ -3,7 +3,7 @@
 | Project | Responsibility |
 | --- | --- |
 | STRATHEX | Judge-facing event setup, fields, schedules, review, results, advancement, payouts, saves and exports. |
-| [STRATHMARK](https://github.com/SquirmyWormy275/STRATHMARK) | Predictions, calibration, mark optimization, history and signed competition evidence. |
+| [STRATHMARK](https://github.com/akaper275/STRATHMARK) | Predictions, calibration, mark optimization, history and signed competition evidence. |
 | MNEMEX | Portable competitor identity and finalized history. |
 | Missoula Pro-Am Manager | Its own live/provisional event results and operator workflow. |
 

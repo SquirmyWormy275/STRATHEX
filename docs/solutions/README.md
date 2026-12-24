@@ -104,7 +104,7 @@ STRATHMARK (the sister repo that owns all handicap calculation) has its own `doc
 - Ollama cascade hang on unreachable host
 - SQLite / Supabase dual-store design
 
-When a topic is owned by STRATHMARK, STRATHEX's docs link across rather than duplicate. Check [github.com/SquirmyWormy275/STRATHMARK](https://github.com/SquirmyWormy275/STRATHMARK) for the upstream docs.
+When a topic is owned by STRATHMARK, STRATHEX's docs link across rather than duplicate. Check [github.com/akaper275/STRATHMARK](https://github.com/akaper275/STRATHMARK) for the upstream docs.
 
 ---
 

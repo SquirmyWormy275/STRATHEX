@@ -1,2 +1,2 @@
 [Home](Home) · [Quick start](Quick-Start) · [FAQ](FAQ) ·
-[Repository](https://github.com/SquirmyWormy275/STRATHEX)
+[Repository](https://github.com/akaper275/STRATHEX)

@@ -47,9 +47,9 @@ For Linux V3, keep authority directories at mode 700 and key, identity, database
 and head files at mode 600. Never initialize a replacement signing key over an
 existing competition or edit its database to bypass a recovery block.
 
-Use the [Linux recovery runbook](https://github.com/SquirmyWormy275/STRATHMARK/blob/main/docs/V3_LINUX_COMPETITION.md)
+Use the [Linux recovery runbook](https://github.com/akaper275/STRATHMARK/blob/main/docs/V3_LINUX_COMPETITION.md)
 for the exact restore checks. The
-[portable installation guide](https://github.com/SquirmyWormy275/STRATHEX/blob/main/docs/PORTABLE_INSTALLATION.md)
+[portable installation guide](https://github.com/akaper275/STRATHEX/blob/main/docs/PORTABLE_INSTALLATION.md)
 covers selecting retained profiles and rollback. Rollback selects an old installation;
 it does not rewrite a saved competition.
 
@@ -69,4 +69,4 @@ never a value from the neighboring unsigned receipt. A public-key holder can pro
 new ciphertext and matching receipt hashes. Without independent evidence, `inspect`
 only reports integrity and cannot authorize restore. Large archives need a source- or
 inventory-owned size allowance. Existing encryption keys and archives remain readable;
-see the [release-paired recovery helper guide](https://github.com/SquirmyWormy275/STRATHEX/blob/main/docs/PORTABLE_INSTALLATION.md#745-independent-recovery-identity).
+see the [release-paired recovery helper guide](https://github.com/akaper275/STRATHEX/blob/main/docs/PORTABLE_INSTALLATION.md#745-independent-recovery-identity).

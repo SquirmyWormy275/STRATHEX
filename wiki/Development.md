@@ -1,6 +1,6 @@
 # Development
 
-Read [ONBOARDING.md](https://github.com/SquirmyWormy275/STRATHEX/blob/main/ONBOARDING.md)
+Read [ONBOARDING.md](https://github.com/akaper275/STRATHEX/blob/main/ONBOARDING.md)
 before changing code. Use Python 3.13 in an isolated environment.
 
 ## Install contributor tools
@@ -18,7 +18,7 @@ behavior and the `2.0.0` calculation contract. Changing that dependency requires
 fixed-cutoff Python/HTTP parity checks and a migration decision. New V2 roots
 record the new reviewed source; saved roots retain their original receipts and
 identities. Existing immutable Linux V3 profiles keep their original runtime,
-model, keys and backups. See the [portable installation runbook](https://github.com/SquirmyWormy275/STRATHEX/blob/main/docs/PORTABLE_INSTALLATION.md).
+model, keys and backups. See the [portable installation runbook](https://github.com/akaper275/STRATHEX/blob/main/docs/PORTABLE_INSTALLATION.md).
 
 ## Isolate tests before imports
 

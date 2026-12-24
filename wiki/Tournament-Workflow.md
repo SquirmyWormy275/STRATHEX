@@ -70,7 +70,7 @@ For official V3 corrections, use the same launcher with
 revised outcomes. The signed revision preserves issued marks and previous evidence.
 Review advancement separately after changing official results. Exact setup and
 correction instructions are in the
-[Linux competition runbook](https://github.com/SquirmyWormy275/STRATHEX/blob/main/docs/V3_LINUX_COMPETITION.md).
+[Linux competition runbook](https://github.com/akaper275/STRATHEX/blob/main/docs/V3_LINUX_COMPETITION.md).
 
 See [Backups and recovery](Backups-and-Recovery) before moving installations.
 
