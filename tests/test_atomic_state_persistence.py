@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import ast
-import importlib
 import json
 import os
 from pathlib import Path
@@ -263,15 +262,14 @@ def test_generated_single_and_double_elimination_states_round_trip(tmp_path):
     assert state_persistence.load_tournament_state(str(double_target)) is not None
 
 
-def test_ui_modules_are_patched_to_atomic_implementations():
+def test_ui_modules_delegate_directly_without_import_monkeypatching():
     from woodchopping.ui import multi_event_ui, tournament_ui
 
-    state_persistence.install_persistence_guards()
-
-    assert tournament_ui.save_tournament_state is state_persistence.save_tournament_state
-    assert tournament_ui.load_tournament_state is state_persistence.load_tournament_state
-    assert multi_event_ui.save_multi_event_tournament is state_persistence.save_multi_event_tournament
-    assert multi_event_ui.load_multi_event_tournament is state_persistence.load_multi_event_tournament
+    assert not hasattr(state_persistence, "install_persistence_guards")
+    assert callable(tournament_ui.save_tournament_state)
+    assert callable(tournament_ui.load_tournament_state)
+    assert callable(multi_event_ui.save_multi_event_tournament)
+    assert callable(multi_event_ui.load_multi_event_tournament)
 
 
 def _function_keywords(source_path: Path, function_name: str) -> set[str]:
@@ -317,7 +315,7 @@ def test_main_authority_store_calls_match_source_ui_wrapper_signatures():
         )
 
 
-def test_source_ui_wrappers_delegate_and_report_multi_save_outcome(monkeypatch):
+def test_source_ui_wrappers_delegate_and_report_save_outcomes(monkeypatch):
     from woodchopping.ui import multi_event_ui, tournament_ui
 
     sentinel_store = object()
@@ -345,70 +343,60 @@ def test_source_ui_wrappers_delegate_and_report_multi_save_outcome(monkeypatch):
     single_state = {"all_competitors_df": pd.DataFrame()}
     multi_state = {"events": []}
 
-    # Reload exposes the source wrappers that package initialization normally
-    # replaces with the canonical functions. Restore the guard after the check.
-    importlib.reload(tournament_ui)
-    importlib.reload(multi_event_ui)
-    try:
-        with monkeypatch.context() as patch:
-            patch.setattr(state_persistence, "save_tournament_state", fake_single_save)
-            patch.setattr(state_persistence, "save_multi_event_tournament", fake_multi_save)
-            patch.setattr(state_persistence, "load_tournament_state", fake_single_load)
-            patch.setattr(state_persistence, "load_multi_event_tournament", fake_multi_load)
+    with monkeypatch.context() as patch:
+        patch.setattr(state_persistence, "save_tournament_state", fake_single_save)
+        patch.setattr(state_persistence, "save_multi_event_tournament", fake_multi_save)
+        patch.setattr(state_persistence, "load_tournament_state", fake_single_load)
+        patch.setattr(state_persistence, "load_multi_event_tournament", fake_multi_load)
 
-            single_result = tournament_ui.save_tournament_state(
-                single_state,
+        single_result = tournament_ui.save_tournament_state(
+            single_state,
+            "single.json",
+            authority_store=sentinel_store,
+        )
+        multi_result = multi_event_ui.save_multi_event_tournament(
+            multi_state,
+            "multi.json",
+            authority_store=sentinel_store,
+        )
+        assert (
+            tournament_ui.load_tournament_state(
                 "single.json",
                 authority_store=sentinel_store,
             )
-            multi_result = multi_event_ui.save_multi_event_tournament(
-                multi_state,
+            is single_loaded
+        )
+        assert (
+            multi_event_ui.load_multi_event_tournament(
                 "multi.json",
                 authority_store=sentinel_store,
             )
-            assert (
-                tournament_ui.load_tournament_state(
-                    "single.json",
-                    authority_store=sentinel_store,
-                )
-                is single_loaded
-            )
-            assert (
-                multi_event_ui.load_multi_event_tournament(
-                    "multi.json",
-                    authority_store=sentinel_store,
-                )
-                is multi_loaded
-            )
-            assert tournament_ui.auto_save_state(single_state, authority_store=sentinel_store) is None
-            assert multi_event_ui.auto_save_multi_event(multi_state, authority_store=sentinel_store) is True
-            multi_event_ui.configure_prediction_authority_store(sentinel_store)
-            assert multi_event_ui.auto_save_multi_event(multi_state) is True
+            is multi_loaded
+        )
+        assert tournament_ui.auto_save_state(single_state, authority_store=sentinel_store) is True
+        assert multi_event_ui.auto_save_multi_event(multi_state, authority_store=sentinel_store) is True
+        multi_event_ui.configure_prediction_authority_store(sentinel_store)
+        assert multi_event_ui.auto_save_multi_event(multi_state) is True
 
-        assert single_result is None
-        assert multi_result is True
-        assert calls[0][0::2] == ("single", "single.json")
-        assert calls[0][1] is single_state
-        assert calls[0][3] is sentinel_store
-        assert calls[1][0::2] == ("multi", "multi.json")
-        assert calls[1][1] is multi_state
-        assert calls[1][3] is sentinel_store
-        assert calls[2] == ("single_load", "single.json", sentinel_store)
-        assert calls[3] == ("multi_load", "multi.json", sentinel_store)
-        assert calls[4][0] == "single"
-        assert calls[4][1] is single_state
-        assert calls[4][2:] == ("saves/tournament_state.json", sentinel_store)
-        assert calls[5][0] == "multi"
-        assert calls[5][1] is multi_state
-        assert calls[5][2:] == ("saves/multi_tournament_state.json", sentinel_store)
-        assert calls[6][0] == "multi"
-        assert calls[6][1] is multi_state
-        assert calls[6][2:] == ("saves/multi_tournament_state.json", sentinel_store)
-    finally:
-        for module in (tournament_ui, multi_event_ui):
-            if hasattr(module, "_atomic_state_persistence_installed"):
-                delattr(module, "_atomic_state_persistence_installed")
-        state_persistence.install_persistence_guards()
+    assert single_result is True
+    assert multi_result is True
+    assert calls[0][0::2] == ("single", "single.json")
+    assert calls[0][1] is single_state
+    assert calls[0][3] is sentinel_store
+    assert calls[1][0::2] == ("multi", "multi.json")
+    assert calls[1][1] is multi_state
+    assert calls[1][3] is sentinel_store
+    assert calls[2] == ("single_load", "single.json", sentinel_store)
+    assert calls[3] == ("multi_load", "multi.json", sentinel_store)
+    assert calls[4][0] == "single"
+    assert calls[4][1] is single_state
+    assert calls[4][2:] == ("saves/tournament_state.json", sentinel_store)
+    assert calls[5][0] == "multi"
+    assert calls[5][1] is multi_state
+    assert calls[5][2:] == ("saves/multi_tournament_state.json", sentinel_store)
+    assert calls[6][0] == "multi"
+    assert calls[6][1] is multi_state
+    assert calls[6][2:] == ("saves/multi_tournament_state.json", sentinel_store)
 
 
 def test_installed_ui_autosaves_forward_authority_store(tmp_path, monkeypatch):
@@ -577,3 +565,73 @@ def test_copied_save_requires_explicit_authority_reconciliation(tmp_path):
     copied.write_bytes(original.read_bytes())
 
     assert state_persistence.load_tournament_state(str(copied), authority_store=store) is None
+
+
+def test_crash_after_replace_before_bind_recovers_cleanly_on_load(tmp_path, monkeypatch, local_save_authority):
+    """A crash between os.replace() and bind_save_payload() must not brick reload."""
+    target = tmp_path / "tournament_state.json"
+    assert state_persistence.save_tournament_state(_single_state("first"), str(target))
+
+    def simulate_crash_before_final_bind(*_args, **_kwargs):
+        raise RuntimeError("simulated power loss after os.replace before bind_save_payload")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(local_save_authority, "bind_save_payload", simulate_crash_before_final_bind)
+        assert not state_persistence.save_tournament_state(_single_state("second"), str(target))
+
+    # Disk already holds the validated "second" save; authority still has "first" + pending "second".
+    assert json.loads(target.read_text(encoding="utf-8"))["event_name"] == "second"
+    pending_digest, _ = local_save_authority.pending_save_payload_digest(target)
+    assert pending_digest is not None
+
+    loaded = state_persistence.load_tournament_state(str(target), authority_store=local_save_authority)
+    assert loaded is not None
+    assert loaded["event_name"] == "second"
+
+    # Pending entry is finalized and cleared on recovery; subsequent saves work normally.
+    assert local_save_authority.pending_save_payload_digest(target) == (None, None)
+    assert state_persistence.save_tournament_state(_single_state("third"), str(target))
+    reloaded = state_persistence.load_tournament_state(str(target), authority_store=local_save_authority)
+    assert reloaded is not None
+    assert reloaded["event_name"] == "third"
+
+
+def test_crash_after_replace_before_bind_still_rejects_tampered_file(tmp_path, monkeypatch, local_save_authority):
+    """Pre-authorization only accepts the exact validated bytes written by this installation."""
+    target = tmp_path / "tournament_state.json"
+    assert state_persistence.save_tournament_state(_single_state("first"), str(target))
+
+    with monkeypatch.context() as patch:
+        patch.setattr(
+            local_save_authority,
+            "bind_save_payload",
+            lambda *_args, **_kwargs: (_ for _ in ()).throw(RuntimeError("simulated crash")),
+        )
+        assert not state_persistence.save_tournament_state(_single_state("second"), str(target))
+
+    tampered = json.loads(target.read_text(encoding="utf-8"))
+    tampered["event_name"] = "forged"
+    target.write_text(json.dumps(tampered), encoding="utf-8")
+
+    assert state_persistence.load_tournament_state(str(target), authority_store=local_save_authority) is None
+
+
+def test_crash_after_replace_before_bind_allows_subsequent_save_without_load(
+    tmp_path, monkeypatch, local_save_authority
+):
+    """A subsequent save after an interrupted commit finalizes pending authority cleanly."""
+    target = tmp_path / "tournament_state.json"
+    assert state_persistence.save_tournament_state(_single_state("first"), str(target))
+
+    with monkeypatch.context() as patch:
+        patch.setattr(
+            local_save_authority,
+            "bind_save_payload",
+            lambda *_args, **_kwargs: (_ for _ in ()).throw(RuntimeError("simulated crash")),
+        )
+        assert not state_persistence.save_tournament_state(_single_state("second"), str(target))
+
+    assert state_persistence.save_tournament_state(_single_state("third"), str(target))
+    loaded = state_persistence.load_tournament_state(str(target), authority_store=local_save_authority)
+    assert loaded is not None
+    assert loaded["event_name"] == "third"

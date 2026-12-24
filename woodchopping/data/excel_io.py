@@ -765,8 +765,19 @@ def append_results_to_excel(
     for name, time_val in times_collected.items():
         competitor_id = name_to_id[str(name).strip().lower()]
 
-        # Include Quality and HeatID columns
-        rows_to_write.append([competitor_id, event_code, time_val, size_mm, species, quality, heat_id, timestamp])
+        rows_to_write.append(
+            {
+                "CompetitorID": competitor_id,
+                "Event": event_code,
+                "Time (seconds)": time_val,
+                "Size (mm)": size_mm,
+                "Species Code": species,
+                "Quality": quality,
+                "HeatID": heat_id,
+                "Date": timestamp,
+                "Round": round_name or "",
+            }
+        )
 
         # Store in round_object if using tournament system
         if round_object is not None:
@@ -792,24 +803,29 @@ def append_results_to_excel(
 
         ws = detect_results_sheet(wb)
 
+        canonical_headers = [
+            "CompetitorID",
+            "Event",
+            "Time (seconds)",
+            "Size (mm)",
+            "Species Code",
+            "Quality",
+            "HeatID",
+            "Date",
+        ]
         # Ensure header exists with Excel column names
         if ws.max_row == 0:
-            ws.append(
-                [
-                    "CompetitorID",
-                    "Event",
-                    "Time (seconds)",
-                    "Size (mm)",
-                    "Species Code",
-                    "Quality",
-                    "HeatID",
-                    "Date",
-                ]
-            )
+            ws.append(canonical_headers)
+            headers = canonical_headers
+        else:
+            headers = [str(cell.value).strip() if cell.value is not None else "" for cell in ws[1]]
+            if not any(headers):
+                headers = canonical_headers
 
-        # Append rows
-        for r in rows_to_write:
-            append_literal_row(ws, r)
+        # Write values aligned by header name so legacy schemas with extra/reordered
+        # columns (e.g., Round) never suffer positional column mismatch.
+        for record in rows_to_write:
+            append_literal_row(ws, [record.get(col, "") for col in headers])
 
         save_workbook(wb, paths.EXCEL_FILE)
         wb.close()

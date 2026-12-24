@@ -20,7 +20,7 @@ def _status(path):
     return (value.st_dev, value.st_ino, value.st_mode, value.st_size, value.st_mtime_ns, value.st_ctime_ns)
 
 
-def _trusted(path, *, directory=False, symlink=False, ancestor=False):
+def _trusted(path, *, directory=False, symlink=False, ancestor=False, _verified_ancestors=None):
     """Inspect ownership/access without tightening any selected or shared path."""
     from strathmark.private_storage import reject_links
 
@@ -40,7 +40,11 @@ def _trusted(path, *, directory=False, symlink=False, ancestor=False):
         else:
             _windows().verify_ancestors(path, include_tool_input=True)
     else:
-        reject_links(path.parent)
+        parent = path.parent
+        if _verified_ancestors is None or parent not in _verified_ancestors:
+            reject_links(parent)
+            if _verified_ancestors is not None:
+                _verified_ancestors.add(parent)
         value = path.lstat()
         if value.st_uid not in (0, os.geteuid()) or (
             not symlink and value.st_mode & 0o022 and not (ancestor and directory and value.st_mode & stat.S_ISVTX)
@@ -48,8 +52,8 @@ def _trusted(path, *, directory=False, symlink=False, ancestor=False):
             raise PermissionError(f"Selected runtime is writable by another account: {path}")
         # Sticky ancestry protects existing owned names, but a runtime cannot
         # use a directly shared directory for importable files or hooks.
-        if not directory and path.parent.stat().st_mode & 0o022:
-            raise PermissionError(f"Selected runtime parent is shared: {path.parent}")
+        if not directory and parent.stat().st_mode & 0o022:
+            raise PermissionError(f"Selected runtime parent is shared: {parent}")
     value = path.lstat()
     expected = stat.S_ISLNK if symlink else (stat.S_ISDIR if directory else stat.S_ISREG)
     if not expected(value.st_mode) or getattr(value, "st_file_attributes", 0) & 0x400:
@@ -57,38 +61,44 @@ def _trusted(path, *, directory=False, symlink=False, ancestor=False):
     return _status(path)
 
 
-def _resolved(path, identity, links=()):
+def _resolved(path, identity, links=(), _verified_ancestors=None):
     """Resolve only for inspection, retaining every protected link in identity."""
     if path.parent == path:
-        _trusted(path, directory=True, ancestor=True)
+        _trusted(path, directory=True, ancestor=True, _verified_ancestors=_verified_ancestors)
         return path
-    parent = _resolved(path.parent, identity, links)
+    parent = _resolved(path.parent, identity, links, _verified_ancestors=_verified_ancestors)
     candidate = parent / path.name
     if candidate.is_symlink():
         if candidate in links or len(links) >= 40:
             raise ValueError("Selected runtime contains a cyclic interpreter link")
         target = os.readlink(candidate)
-        identity[str(candidate)] = _trusted(candidate, symlink=True) + (target,)
+        identity[str(candidate)] = _trusted(candidate, symlink=True, _verified_ancestors=_verified_ancestors) + (
+            target,
+        )
         target = Path(target)
         absolute = Path(os.path.abspath(target if target.is_absolute() else parent / target))
-        return _resolved(absolute, identity, (*links, candidate))
-    _trusted(candidate, directory=candidate.is_dir(), ancestor=True)
+        return _resolved(absolute, identity, (*links, candidate), _verified_ancestors=_verified_ancestors)
+    _trusted(candidate, directory=candidate.is_dir(), ancestor=True, _verified_ancestors=_verified_ancestors)
     return candidate
 
 
-def _tree(root):
+def _tree(root, _verified_ancestors=None):
     inventory = {}
     for directory, folders, files in os.walk(root, followlinks=False):
         parent = Path(directory)
-        _trusted(parent, directory=True)
+        _trusted(parent, directory=True, _verified_ancestors=_verified_ancestors)
         for name in folders:
-            _trusted(parent / name, directory=True)
+            child = parent / name
+            # Regular subdirectories are visited by os.walk; check symlinked
+            # directory entries immediately since followlinks=False skips them.
+            if child.is_symlink():
+                _trusted(child, directory=True, _verified_ancestors=_verified_ancestors)
         for name in files:
             path = parent / name
             links = {}
-            checked = _resolved(path, links) if path.is_symlink() else path
+            checked = _resolved(path, links, _verified_ancestors=_verified_ancestors) if path.is_symlink() else path
             inventory.update(links)
-            identity = _trusted(checked)
+            identity = _trusted(checked, _verified_ancestors=_verified_ancestors)
             # CPython may populate caches after a successful guarded spawn.
             # Their permissions are still checked; only those derived cache
             # bytes are omitted from the stable installation identity.
@@ -107,20 +117,23 @@ class TrustedPython:
     def _capture(self):
         started = time.perf_counter()
         identity = {}
+        # Fresh per-call ancestor set: avoids redundant POSIX ancestor walks
+        # within a single verification pass while keeping every verify() strict.
+        verified_ancestors: set[Path] = set()
         selected = self.executable
-        root = _resolved(selected.parent.parent, identity)
+        root = _resolved(selected.parent.parent, identity, _verified_ancestors=verified_ancestors)
         if selected.parent.name.lower() not in {"bin", "scripts"} or not (root / "pyvenv.cfg").is_file():
             raise ValueError("Select a separately installed Python virtual environment")
         # Ordinary venv/uv symlinks are supported, but every selected name and
         # target must have trusted ancestry. Execute self.executable unchanged.
-        path = _resolved(selected, identity)
-        identity[str(path)] = _trusted(path)
-        entry_directory = _resolved(selected.parent, identity)
-        identity.update(_tree(entry_directory))
+        path = _resolved(selected, identity, _verified_ancestors=verified_ancestors)
+        identity[str(path)] = _trusted(path, _verified_ancestors=verified_ancestors)
+        entry_directory = _resolved(selected.parent, identity, _verified_ancestors=verified_ancestors)
+        identity.update(_tree(entry_directory, _verified_ancestors=verified_ancestors))
         if not os.access(path, os.X_OK):
             raise PermissionError("Selected Python runtime is not executable")
         configuration = root / "pyvenv.cfg"
-        identity[str(configuration)] = _trusted(configuration)
+        identity[str(configuration)] = _trusted(configuration, _verified_ancestors=verified_ancestors)
         if configuration.stat().st_size > 16_384:
             raise ValueError("Selected runtime configuration exceeds its size limit")
         settings = {}
@@ -134,30 +147,30 @@ class TrustedPython:
         sites = [site for site in sites if site.exists()]
         if len(sites) != 1:
             raise ValueError("Selected runtime must have one separate site-packages directory")
-        identity.update(_tree(sites[0]))
+        identity.update(_tree(sites[0], _verified_ancestors=verified_ancestors))
         # The base executable and standard library are still trusted inputs to
         # a venv. Do not execute Python to discover them before checking them.
         home = Path(settings.get("home", ""))
         if not home.is_absolute():
             raise ValueError("Selected runtime must name its absolute base installation")
-        home = _resolved(home, identity)
-        _trusted(home, directory=True)
+        home = _resolved(home, identity, _verified_ancestors=verified_ancestors)
+        _trusted(home, directory=True, _verified_ancestors=verified_ancestors)
         libraries = [home / "Lib", home / "DLLs", *home.parent.glob("lib/python*")]
         for library in libraries:
             if library.is_dir():
-                identity.update(_tree(library))
+                identity.update(_tree(library, _verified_ancestors=verified_ancestors))
             elif library.is_file():
-                identity[str(library)] = _trusted(library)
+                identity[str(library)] = _trusted(library, _verified_ancestors=verified_ancestors)
         for pattern in ("python*.dll", "python*.zip", "*._pth"):
             for adjacent in home.glob(pattern):
-                identity[str(adjacent)] = _trusted(adjacent)
+                identity[str(adjacent)] = _trusted(adjacent, _verified_ancestors=verified_ancestors)
         if os.name == "posix":
             for pattern in ("libpython*.so*", "libpython*.dylib"):
                 for library in (home.parent / "lib").glob(pattern):
                     # Shared builds load this sibling of the stdlib. Preserve
                     # both protected link names and the actual library bytes.
-                    resolved = _resolved(library, identity)
-                    identity[str(resolved)] = _trusted(resolved)
+                    resolved = _resolved(library, identity, _verified_ancestors=verified_ancestors)
+                    identity[str(resolved)] = _trusted(resolved, _verified_ancestors=verified_ancestors)
         logging.getLogger(__name__).debug(
             "Verified %d runtime inputs in %.3f seconds", len(identity), time.perf_counter() - started
         )

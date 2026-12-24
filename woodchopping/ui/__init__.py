@@ -124,7 +124,6 @@ from woodchopping.ui.scratch_management import (
 from woodchopping.ui.state_persistence import (
     auto_save_multi_event,
     auto_save_state,
-    install_persistence_guards,
     load_multi_event_tournament,
     load_tournament_state,
     save_multi_event_tournament,
@@ -163,10 +162,6 @@ from woodchopping.ui.wood_ui import (
     select_wood_species,
     wood_menu,
 )
-
-# Replace the legacy direct JSON writers after all UI modules have loaded. This
-# keeps existing call sites intact while exporting the crash-safe functions.
-install_persistence_guards()
 
 __all__ = [
     # Tournament UI
